@@ -12,7 +12,7 @@ class ExportScreen extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
-            'Excel (.xlsx) export and native share ready for Sprint 4.',
+            'Excel (.xlsx) export and WhatsApp/Email sharing ready for Sprint 2.',
             textAlign: TextAlign.center,
           ),
         ),

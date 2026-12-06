@@ -20,5 +20,28 @@ void main() {
       expect(CurrencyFormatter.tryParseWhole(''), isNull);
       expect(CurrencyFormatter.tryParseWhole('-'), isNull);
     });
+
+    test('formats and parses COP vs USD currency amounts cleanly', () {
+      expect(
+        CurrencyFormatter.formatAmount(50000, currencyCode: 'COP'),
+        r'$50.000',
+      );
+      expect(
+        CurrencyFormatter.formatAmount(1250, currencyCode: 'USD'),
+        r'$12.50',
+      );
+      expect(
+        CurrencyFormatter.tryParseInput('50.000', currencyCode: 'COP'),
+        50000,
+      );
+      expect(
+        CurrencyFormatter.tryParseInput('12.50', currencyCode: 'USD'),
+        1250,
+      );
+      expect(
+        CurrencyFormatter.formatPresentationRate(933.33, currencyCode: 'COP'),
+        r'$933',
+      );
+    });
   });
 }

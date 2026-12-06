@@ -1,19 +1,381 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Placeholder screen for fast fuel and categorized operating expense logging.
-class ExpensesScreen extends StatelessWidget {
+import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/date_helpers.dart';
+import '../../settings/domain/vehicle_profile.dart';
+import '../../settings/presentation/providers/settings_providers.dart';
+import '../domain/expense.dart';
+import '../domain/fuel_math.dart';
+import 'providers/expenses_providers.dart';
+import 'widgets/expense_category_ui.dart';
+import 'widgets/quick_expense_sheet.dart';
+import 'widgets/quick_fuel_sheet.dart';
+
+/// Chronological fuel and operating expense log with category filters.
+class ExpensesScreen extends ConsumerWidget {
   const ExpensesScreen({super.key});
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    WidgetRef ref,
+    Expense expense,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete Expense?'),
+          content: Text(
+            'Remove this ${expense.category.label.toLowerCase()} entry from ${DateHelpers.formatIsoDate(expense.occurredAt)}?',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+
+    final ok = await ref
+        .read(expensesControllerProvider.notifier)
+        .deleteExpense(expense.id);
+    if (context.mounted && ok) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Expense deleted.')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profileAsync = ref.watch(vehicleProfileProvider);
+    final expensesAsync = ref.watch(filteredExpensesProvider);
+    final selectedCategory = ref.watch(expenseCategoryFilterProvider);
+
+    return profileAsync.when(
+      loading: () => Scaffold(
+        appBar: AppBar(title: const Text('Expenses & Fuel')),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
+      error: (Object error, StackTrace stackTrace) => Scaffold(
+        appBar: AppBar(title: const Text('Expenses & Fuel')),
+        body: Center(child: Text('Error loading expenses: $error')),
+      ),
+      data: (VehicleProfile profile) {
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Expenses & Fuel'),
+            actions: <Widget>[
+              TextButton.icon(
+                onPressed: () {
+                  showQuickFuelSheet(context: context, profile: profile);
+                },
+                icon: const Icon(Icons.local_gas_station),
+                label: const Text('+ Fuel'),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: FilledButton.tonal(
+                  onPressed: () {
+                    showQuickExpenseSheet(context: context, profile: profile);
+                  },
+                  child: const Text('+ Expense'),
+                ),
+              ),
+            ],
+          ),
+          body: Column(
+            children: <Widget>[
+              SizedBox(
+                height: 52,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        label: const Text('All'),
+                        selected: selectedCategory == null,
+                        onSelected: (_) {
+                          ref
+                              .read(expenseCategoryFilterProvider.notifier)
+                              .selectCategory(null);
+                        },
+                      ),
+                    ),
+                    ...ExpenseCategory.values.map((ExpenseCategory category) {
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          avatar: Icon(
+                            ExpenseCategoryUi.iconFor(category),
+                            size: 16,
+                          ),
+                          label: Text(category.label),
+                          selected: selectedCategory == category,
+                          onSelected: (_) {
+                            ref
+                                .read(expenseCategoryFilterProvider.notifier)
+                                .selectCategory(
+                                  selectedCategory == category
+                                      ? null
+                                      : category,
+                                );
+                          },
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: expensesAsync.when(
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (Object error, StackTrace stackTrace) =>
+                      Center(child: Text('Error loading expenses: $error')),
+                  data: (List<Expense> expenses) {
+                    if (expenses.isEmpty) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Icon(
+                                Icons.local_gas_station_outlined,
+                                size: 56,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                selectedCategory == null
+                                    ? 'No expenses logged yet'
+                                    : 'No ${selectedCategory.label.toLowerCase()} expenses',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Log fuel stops, commissions, car washes, and maintenance in seconds.',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                              ),
+                              const SizedBox(height: 20),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  FilledButton.icon(
+                                    onPressed: () {
+                                      showQuickFuelSheet(
+                                        context: context,
+                                        profile: profile,
+                                      );
+                                    },
+                                    icon: const Icon(Icons.local_gas_station),
+                                    label: const Text('+ Log Fuel'),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  OutlinedButton.icon(
+                                    onPressed: () {
+                                      showQuickExpenseSheet(
+                                        context: context,
+                                        profile: profile,
+                                      );
+                                    },
+                                    icon: const Icon(Icons.receipt_long),
+                                    label: const Text('+ Expense'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+
+                    return ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                      itemCount: expenses.length,
+                      itemBuilder: (BuildContext context, int index) {
+                        final expense = expenses[index];
+                        final showDateHeader =
+                            index == 0 ||
+                            DateHelpers.formatIsoDate(
+                                  expenses[index - 1].occurredAt,
+                                ) !=
+                                DateHelpers.formatIsoDate(expense.occurredAt);
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            if (showDateHeader)
+                              Padding(
+                                padding: EdgeInsets.only(
+                                  top: index == 0 ? 4 : 16,
+                                  bottom: 8,
+                                ),
+                                child: Text(
+                                  _dateLabel(expense.occurredAt),
+                                  style: Theme.of(context).textTheme.labelLarge
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                ),
+                              ),
+                            _ExpenseListCard(
+                              expense: expense,
+                              profile: profile,
+                              onTap: () {
+                                if (expense.category.isFuel) {
+                                  showQuickFuelSheet(
+                                    context: context,
+                                    profile: profile,
+                                    existingExpense: expense,
+                                  );
+                                } else {
+                                  showQuickExpenseSheet(
+                                    context: context,
+                                    profile: profile,
+                                    existingExpense: expense,
+                                  );
+                                }
+                              },
+                              onDelete: () =>
+                                  _confirmDelete(context, ref, expense),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  String _dateLabel(DateTime date) {
+    final today = DateHelpers.startOfDay(DateTime.now());
+    final target = DateHelpers.startOfDay(date);
+    if (target == today) {
+      return 'Today';
+    }
+    if (target == today.subtract(const Duration(days: 1))) {
+      return 'Yesterday';
+    }
+    return DateHelpers.formatIsoDate(date);
+  }
+}
+
+class _ExpenseListCard extends StatelessWidget {
+  const _ExpenseListCard({
+    required this.expense,
+    required this.profile,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  final Expense expense;
+  final VehicleProfile profile;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Expenses & Fuel')),
-      body: const Center(
+    final colorScheme = Theme.of(context).colorScheme;
+    final amountText = CurrencyFormatter.formatAmount(
+      expense.amountMinor,
+      currencyCode: profile.currencyCode,
+      symbol: profile.currencySymbol,
+    );
+
+    final details = <String>[
+      DateHelpers.formatTime24(expense.occurredAt),
+      expense.paidBy.label,
+      if (expense.category.isFuel && expense.fuelQuantityMilliUnits != null)
+        '${FuelMath.formatMilliUnits(expense.fuelQuantityMilliUnits!)} ${profile.fuelUnit.sqlValue}',
+      if (expense.isFullTank) 'Full Tank',
+      if (expense.odometerKm != null) '${expense.odometerKm} km',
+      if (expense.stationOrVendor != null) expense.stationOrVendor!,
+      if (expense.notes != null) expense.notes!,
+    ];
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'Fuel and expense logging ready for Sprint 2.',
-            textAlign: TextAlign.center,
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          child: Row(
+            children: <Widget>[
+              CircleAvatar(
+                backgroundColor: colorScheme.secondaryContainer,
+                foregroundColor: colorScheme.onSecondaryContainer,
+                child: Icon(ExpenseCategoryUi.iconFor(expense.category)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      expense.category.label,
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      details.join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Text(
+                    amountText,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  IconButton(
+                    tooltip: 'Delete Expense',
+                    onPressed: onDelete,
+                    icon: Icon(
+                      Icons.delete_outline,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
