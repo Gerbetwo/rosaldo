@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_helpers.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../l10n/l10n_extensions.dart';
 import '../../settings/domain/vehicle_profile.dart';
 import '../../settings/presentation/providers/settings_providers.dart';
 import '../domain/shift.dart';
@@ -18,22 +20,26 @@ class ShiftsScreen extends ConsumerWidget {
     WidgetRef ref,
     Shift shift,
   ) async {
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Delete Shift?'),
+          title: Text(l10n.shiftsDeleteDialogTitle),
           content: Text(
-            'Remove the ${shift.platform} shift from ${DateHelpers.formatIsoDate(shift.startedAt)}? Linked expenses will remain unlinked.',
+            l10n.shiftsDeleteDialogBody(
+              shift.platform,
+              DateHelpers.formatIsoDate(shift.startedAt),
+            ),
           ),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.commonCancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Delete'),
+              child: Text(l10n.commonDelete),
             ),
           ],
         );
@@ -49,32 +55,33 @@ class ShiftsScreen extends ConsumerWidget {
         .deleteShift(shift.id);
     if (context.mounted && ok) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Shift deleted.')));
+          .showSnackBar(SnackBar(content: Text(l10n.shiftsDeletedSnackbar)));
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final profileAsync = ref.watch(vehicleProfileProvider);
     final shiftsAsync = ref.watch(shiftsStreamProvider);
     final activeShift = ref.watch(activeShiftProvider).value;
 
     return profileAsync.when(
       loading: () => Scaffold(
-        appBar: AppBar(title: const Text('Shifts')),
+        appBar: AppBar(title: Text(l10n.shiftsTitle)),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (Object error, StackTrace stackTrace) => Scaffold(
-        appBar: AppBar(title: const Text('Shifts')),
-        body: Center(child: Text('Error loading shifts: $error')),
+        appBar: AppBar(title: Text(l10n.shiftsTitle)),
+        body: Center(child: Text(l10n.shiftsLoadError('$error'))),
       ),
       data: (VehicleProfile profile) {
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Shifts'),
+            title: Text(l10n.shiftsTitle),
             actions: <Widget>[
               IconButton(
-                tooltip: 'Log Past Shift',
+                tooltip: l10n.shiftsLogPastTooltip,
                 onPressed: () {
                   showShiftLogSheet(
                     context: context,
@@ -94,7 +101,11 @@ class ShiftsScreen extends ConsumerWidget {
                       activeShift: activeShift,
                     );
                   },
-                  child: Text(activeShift != null ? 'End Shift' : '+ Start'),
+                  child: Text(
+                    activeShift != null
+                        ? l10n.dashboardEndShift
+                        : l10n.shiftsStartShort,
+                  ),
                 ),
               ),
             ],
@@ -102,7 +113,7 @@ class ShiftsScreen extends ConsumerWidget {
           body: shiftsAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (Object error, StackTrace stackTrace) =>
-                Center(child: Text('Error loading shifts: $error')),
+                Center(child: Text(l10n.shiftsLoadError('$error'))),
             data: (List<Shift> shifts) {
               if (shifts.isEmpty) {
                 return Center(
@@ -118,12 +129,12 @@ class ShiftsScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'No work shifts logged yet',
+                          l10n.shiftsEmptyTitle,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Start your shift when you hit the road or log a completed shift in seconds.',
+                          l10n.shiftsEmptyBody,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
@@ -141,7 +152,7 @@ class ShiftsScreen extends ConsumerWidget {
                             );
                           },
                           icon: const Icon(Icons.play_arrow),
-                          label: const Text('Start Shift'),
+                          label: Text(l10n.dashboardStartShift),
                         ),
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
@@ -153,7 +164,7 @@ class ShiftsScreen extends ConsumerWidget {
                             );
                           },
                           icon: const Icon(Icons.history),
-                          label: const Text('Log Completed Shift'),
+                          label: Text(l10n.shiftsLogCompletedButton),
                         ),
                       ],
                     ),
@@ -181,7 +192,7 @@ class ShiftsScreen extends ConsumerWidget {
                             bottom: 8,
                           ),
                           child: Text(
-                            _dateLabel(shift.startedAt),
+                            _dateLabel(shift.startedAt, l10n),
                             style: Theme.of(context).textTheme.labelLarge
                                 ?.copyWith(
                                   color: Theme.of(context)
@@ -214,14 +225,14 @@ class ShiftsScreen extends ConsumerWidget {
     );
   }
 
-  String _dateLabel(DateTime date) {
+  String _dateLabel(DateTime date, AppLocalizations l10n) {
     final today = DateHelpers.startOfDay(DateTime.now());
     final target = DateHelpers.startOfDay(date);
     if (target == today) {
-      return 'Today';
+      return l10n.commonToday;
     }
     if (target == today.subtract(const Duration(days: 1))) {
-      return 'Yesterday';
+      return l10n.commonYesterday;
     }
     return DateHelpers.formatIsoDate(date);
   }
@@ -242,6 +253,7 @@ class _ShiftListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
     final revenue = CurrencyFormatter.formatAmount(
       shift.totalRevenueMinor,
@@ -251,16 +263,16 @@ class _ShiftListCard extends StatelessWidget {
 
     final timeWindow = shift.isClosed && shift.endedAt != null
         ? '${DateHelpers.formatTime24(shift.startedAt)} – ${DateHelpers.formatTime24(shift.endedAt!)} · ${DateHelpers.formatDuration(shift.duration)}'
-        : 'Started ${DateHelpers.formatTime24(shift.startedAt)} · Open';
+        : l10n.shiftsCardStartedOpen(DateHelpers.formatTime24(shift.startedAt));
 
     final odoSummary = shift.isClosed && shift.endOdometerKm != null
         ? '${shift.distanceKm} km (${shift.startOdometerKm} → ${shift.endOdometerKm} km)'
-        : 'Start odo: ${shift.startOdometerKm} km';
+        : l10n.shiftsCardStartOdo(shift.startOdometerKm);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
@@ -284,7 +296,9 @@ class _ShiftListCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            shift.isOpen ? 'OPEN' : shift.platform,
+                            shift.isOpen
+                                ? l10n.shiftsCardOpenBadge
+                                : shift.platform,
                             style: Theme.of(context).textTheme.labelSmall
                                 ?.copyWith(
                                   fontWeight: FontWeight.bold,
@@ -304,7 +318,7 @@ class _ShiftListCard extends StatelessWidget {
                         if (shift.tripsCount != null) ...<Widget>[
                           const SizedBox(width: 8),
                           Text(
-                            '${shift.tripsCount} trips',
+                            l10n.shiftsCardTripsCount(shift.tripsCount!),
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: colorScheme.onSurfaceVariant),
                           ),
@@ -331,12 +345,12 @@ class _ShiftListCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
                   Text(
-                    shift.isOpen ? 'Active' : revenue,
+                    shift.isOpen ? l10n.shiftsCardActiveStatus : revenue,
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   IconButton(
-                    tooltip: 'Delete Shift',
+                    tooltip: l10n.shiftsDeleteTooltip,
                     onPressed: onDelete,
                     icon: Icon(
                       Icons.delete_outline,

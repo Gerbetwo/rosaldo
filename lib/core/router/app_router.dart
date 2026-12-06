@@ -7,6 +7,7 @@ import '../../features/expenses/presentation/expenses_screen.dart';
 import '../../features/export/presentation/export_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/shifts/presentation/shifts_screen.dart';
+import '../../l10n/l10n_extensions.dart';
 
 /// Route paths for top-level navigation tabs.
 abstract final class AppRoutes {
@@ -102,36 +103,37 @@ class _AppNavigationShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: _onDestinationSelected,
-        destinations: const <NavigationDestination>[
+        destinations: <NavigationDestination>[
           NavigationDestination(
-            icon: Icon(Icons.analytics_outlined),
-            selectedIcon: Icon(Icons.analytics),
-            label: 'Dashboard',
+            icon: const Icon(Icons.analytics_outlined),
+            selectedIcon: const Icon(Icons.analytics),
+            label: l10n.navDashboard,
           ),
           NavigationDestination(
-            icon: Icon(Icons.directions_car_outlined),
-            selectedIcon: Icon(Icons.directions_car),
-            label: 'Shifts',
+            icon: const Icon(Icons.directions_car_outlined),
+            selectedIcon: const Icon(Icons.directions_car),
+            label: l10n.navShifts,
           ),
           NavigationDestination(
-            icon: Icon(Icons.local_gas_station_outlined),
-            selectedIcon: Icon(Icons.local_gas_station),
-            label: 'Expenses',
+            icon: const Icon(Icons.local_gas_station_outlined),
+            selectedIcon: const Icon(Icons.local_gas_station),
+            label: l10n.navExpenses,
           ),
           NavigationDestination(
-            icon: Icon(Icons.file_download_outlined),
-            selectedIcon: Icon(Icons.file_download),
-            label: 'Export',
+            icon: const Icon(Icons.file_download_outlined),
+            selectedIcon: const Icon(Icons.file_download),
+            label: l10n.navExport,
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings),
+            label: l10n.navSettings,
           ),
         ],
       ),

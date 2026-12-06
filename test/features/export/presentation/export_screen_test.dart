@@ -69,6 +69,18 @@ class _FakeShareService implements ShareService {
   }
 
   @override
+  Future<ShareExecutionResult> shareBackupFile({
+    required String filePath,
+    required String subject,
+    required String text,
+  }) async {
+    lastSharedFilePath = filePath;
+    lastSharedSubject = subject;
+    lastSharedText = text;
+    return const ShareExecutionResult(outcome: ShareOutcome.shared);
+  }
+
+  @override
   Future<ShareExecutionResult> shareText({
     required String subject,
     required String text,

@@ -1,10 +1,14 @@
 import '../../../core/utils/currency_formatter.dart';
 import '../../settings/domain/vehicle_profile.dart';
+import 'export_labels.dart';
 import 'export_report_data.dart';
 
 /// Formats a concise WhatsApp/Email plain-text settlement recap from [ExportReportData].
 abstract final class TextSummaryFormatter {
-  static String format(ExportReportData data) {
+  static String format(
+    ExportReportData data, {
+    ExportReportLabels labels = const ExportReportLabels.english(),
+  }) {
     final profile = data.profile;
     final metrics = data.metrics;
     String money(int amountMinor) => CurrencyFormatter.formatAmount(
@@ -18,57 +22,86 @@ abstract final class TextSummaryFormatter {
         : profile.name;
 
     final splitLabel = switch (profile.splitMode) {
-      SplitMode.percentageNet =>
-        '${_formatPercent(profile.ownerShareBps)} Net Profit',
-      SplitMode.percentageGross =>
-        '${_formatPercent(profile.ownerShareBps)} Gross Revenue',
-      SplitMode.fixedDailyQuota =>
-        'Fixed Quota (${money(profile.fixedDailyQuotaMinor)}/shift)',
+      SplitMode.percentageNet => labels.splitNetOfProfit(
+        _formatPercent(profile.ownerShareBps),
+      ),
+      SplitMode.percentageGross => labels.splitGrossOfRevenue(
+        _formatPercent(profile.ownerShareBps),
+      ),
+      SplitMode.fixedDailyQuota => labels.splitFixedDailyQuota(
+        money(profile.fixedDailyQuotaMinor),
+      ),
     };
 
     final marginSuffix = metrics.profitMarginPercent != null
-        ? ' (${metrics.profitMarginPercent!.toStringAsFixed(1)}% margin)'
+        ? labels.recapMarginSuffix(
+            metrics.profitMarginPercent!.toStringAsFixed(1),
+          )
         : '';
 
     final paidByParts = data.paidByBreakdown
         .map((PaidByExpenseSummary p) {
-          return '${p.paidBy.label}: ${money(p.totalAmountMinor)}';
+          return '${labels.paidByLabel(p.paidBy)}: ${money(p.totalAmountMinor)}';
         })
         .join(' · ');
 
     final buffer = StringBuffer()
-      ..writeln('RodaSaldo Settlement — $vehicleLabel')
-      ..writeln('Period: ${data.dateRange.formatReadable()}')
+      ..writeln(labels.recapHeader(vehicleLabel))
+      ..writeln(labels.recapPeriod(labels.formatDateRange(data.dateRange)))
       ..writeln(
-        'Shifts: ${data.shifts.length} (${data.closedShiftsCount} closed) · Distance: ${metrics.totalDistanceKm} km',
+        labels.recapShiftsSummary(
+          data.shifts.length,
+          data.closedShiftsCount,
+          metrics.totalDistanceKm,
+        ),
       )
       ..writeln()
-      ..writeln('Gross Revenue: ${money(metrics.totalGrossRevenueMinor)}')
-      ..writeln('Fuel Cost: ${money(metrics.totalFuelCostMinor)}')
-      ..writeln('Other Expenses: ${money(metrics.totalNonFuelExpensesMinor)}')
-      ..writeln('Total Expenses: ${money(metrics.totalExpensesMinor)}')
-      ..writeln('Net Profit: ${money(metrics.netProfitMinor)}$marginSuffix')
-      ..writeln()
-      ..writeln('Split Rule: $splitLabel')
       ..writeln(
-        'Owner (${profile.ownerName}): ${money(metrics.ownerShareMinor)}',
+        '${labels.rowTotalGrossRevenue == 'Total Gross Revenue' ? 'Gross Revenue' : labels.rowTotalGrossRevenue}: ${money(metrics.totalGrossRevenueMinor)}',
+      )
+      ..writeln('${labels.recapFuelCost}: ${money(metrics.totalFuelCostMinor)}')
+      ..writeln(
+        '${labels.recapOtherExpenses}: ${money(metrics.totalNonFuelExpensesMinor)}',
       )
       ..writeln(
-        'Driver (${profile.driverName}): ${money(metrics.driverShareMinor)}',
+        '${labels.rowTotalExpenses}: ${money(metrics.totalExpensesMinor)}',
+      )
+      ..writeln(
+        '${labels.rowNetProfit}: ${money(metrics.netProfitMinor)}$marginSuffix',
       )
       ..writeln()
-      ..write('Paid By: $paidByParts');
+      ..writeln(labels.recapSplitRule(splitLabel))
+      ..writeln(
+        labels.recapOwnerLine(
+          profile.ownerName,
+          money(metrics.ownerShareMinor),
+        ),
+      )
+      ..writeln(
+        labels.recapDriverLine(
+          profile.driverName,
+          money(metrics.driverShareMinor),
+        ),
+      )
+      ..writeln()
+      ..write(labels.recapPaidByLine(paidByParts));
 
     return buffer.toString();
   }
 
   /// Builds a concise subject line for email and native share sheets.
-  static String formatSubject(ExportReportData data) {
+  static String formatSubject(
+    ExportReportData data, {
+    ExportReportLabels labels = const ExportReportLabels.english(),
+  }) {
     final vehicleLabel =
         data.profile.plate != null && data.profile.plate!.isNotEmpty
         ? '${data.profile.name} (${data.profile.plate})'
         : data.profile.name;
-    return 'RodaSaldo Report: $vehicleLabel (${data.dateRange.formatReadable()})';
+    return labels.recapSubject(
+      vehicleLabel,
+      labels.formatDateRange(data.dateRange),
+    );
   }
 
   static String _formatPercent(int bps) {

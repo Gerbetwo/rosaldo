@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_helpers.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../l10n/l10n_extensions.dart';
 import '../../settings/domain/vehicle_profile.dart';
 import '../../settings/presentation/providers/settings_providers.dart';
 import '../domain/expense.dart';
@@ -21,22 +23,26 @@ class ExpensesScreen extends ConsumerWidget {
     WidgetRef ref,
     Expense expense,
   ) async {
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Delete Expense?'),
+          title: Text(l10n.expensesDeleteDialogTitle),
           content: Text(
-            'Remove this ${expense.category.label.toLowerCase()} entry from ${DateHelpers.formatIsoDate(expense.occurredAt)}?',
+            l10n.expensesDeleteDialogBody(
+              expense.category.localizedLabel(l10n).toLowerCase(),
+              DateHelpers.formatIsoDate(expense.occurredAt),
+            ),
           ),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.commonCancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Delete'),
+              child: Text(l10n.commonDelete),
             ),
           ],
         );
@@ -52,36 +58,37 @@ class ExpensesScreen extends ConsumerWidget {
         .deleteExpense(expense.id);
     if (context.mounted && ok) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Expense deleted.')));
+          .showSnackBar(SnackBar(content: Text(l10n.expensesDeletedSnackbar)));
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final profileAsync = ref.watch(vehicleProfileProvider);
     final expensesAsync = ref.watch(filteredExpensesProvider);
     final selectedCategory = ref.watch(expenseCategoryFilterProvider);
 
     return profileAsync.when(
       loading: () => Scaffold(
-        appBar: AppBar(title: const Text('Expenses & Fuel')),
+        appBar: AppBar(title: Text(l10n.expensesTitle)),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (Object error, StackTrace stackTrace) => Scaffold(
-        appBar: AppBar(title: const Text('Expenses & Fuel')),
-        body: Center(child: Text('Error loading expenses: $error')),
+        appBar: AppBar(title: Text(l10n.expensesTitle)),
+        body: Center(child: Text(l10n.expensesLoadError('$error'))),
       ),
       data: (VehicleProfile profile) {
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Expenses & Fuel'),
+            title: Text(l10n.expensesTitle),
             actions: <Widget>[
               TextButton.icon(
                 onPressed: () {
                   showQuickFuelSheet(context: context, profile: profile);
                 },
                 icon: const Icon(Icons.local_gas_station),
-                label: const Text('+ Fuel'),
+                label: Text(l10n.expensesPlusFuel),
               ),
               Padding(
                 padding: const EdgeInsets.only(right: 8),
@@ -89,7 +96,7 @@ class ExpensesScreen extends ConsumerWidget {
                   onPressed: () {
                     showQuickExpenseSheet(context: context, profile: profile);
                   },
-                  child: const Text('+ Expense'),
+                  child: Text(l10n.expensesPlusExpense),
                 ),
               ),
             ],
@@ -105,7 +112,7 @@ class ExpensesScreen extends ConsumerWidget {
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: FilterChip(
-                        label: const Text('All'),
+                        label: Text(l10n.commonAll),
                         selected: selectedCategory == null,
                         onSelected: (_) {
                           ref
@@ -122,7 +129,7 @@ class ExpensesScreen extends ConsumerWidget {
                             ExpenseCategoryUi.iconFor(category),
                             size: 16,
                           ),
-                          label: Text(category.label),
+                          label: Text(category.localizedLabel(l10n)),
                           selected: selectedCategory == category,
                           onSelected: (_) {
                             ref
@@ -144,7 +151,7 @@ class ExpensesScreen extends ConsumerWidget {
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
                   error: (Object error, StackTrace stackTrace) =>
-                      Center(child: Text('Error loading expenses: $error')),
+                      Center(child: Text(l10n.expensesLoadError('$error'))),
                   data: (List<Expense> expenses) {
                     if (expenses.isEmpty) {
                       return Center(
@@ -161,13 +168,17 @@ class ExpensesScreen extends ConsumerWidget {
                               const SizedBox(height: 12),
                               Text(
                                 selectedCategory == null
-                                    ? 'No expenses logged yet'
-                                    : 'No ${selectedCategory.label.toLowerCase()} expenses',
+                                    ? l10n.expensesEmptyAllTitle
+                                    : l10n.expensesEmptyCategoryTitle(
+                                        selectedCategory
+                                            .localizedLabel(l10n)
+                                            .toLowerCase(),
+                                      ),
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'Log fuel stops, commissions, car washes, and maintenance in seconds.',
+                                l10n.expensesEmptyBody,
                                 textAlign: TextAlign.center,
                                 style: Theme.of(context).textTheme.bodyMedium
                                     ?.copyWith(
@@ -188,7 +199,7 @@ class ExpensesScreen extends ConsumerWidget {
                                       );
                                     },
                                     icon: const Icon(Icons.local_gas_station),
-                                    label: const Text('+ Log Fuel'),
+                                    label: Text(l10n.dashboardQuickFuel),
                                   ),
                                   const SizedBox(width: 12),
                                   OutlinedButton.icon(
@@ -199,7 +210,7 @@ class ExpensesScreen extends ConsumerWidget {
                                       );
                                     },
                                     icon: const Icon(Icons.receipt_long),
-                                    label: const Text('+ Expense'),
+                                    label: Text(l10n.expensesPlusExpense),
                                   ),
                                 ],
                               ),
@@ -231,7 +242,7 @@ class ExpensesScreen extends ConsumerWidget {
                                   bottom: 8,
                                 ),
                                 child: Text(
-                                  _dateLabel(expense.occurredAt),
+                                  _dateLabel(expense.occurredAt, l10n),
                                   style: Theme.of(context).textTheme.labelLarge
                                       ?.copyWith(
                                         color: Theme.of(context)
@@ -275,14 +286,14 @@ class ExpensesScreen extends ConsumerWidget {
     );
   }
 
-  String _dateLabel(DateTime date) {
+  String _dateLabel(DateTime date, AppLocalizations l10n) {
     final today = DateHelpers.startOfDay(DateTime.now());
     final target = DateHelpers.startOfDay(date);
     if (target == today) {
-      return 'Today';
+      return l10n.commonToday;
     }
     if (target == today.subtract(const Duration(days: 1))) {
-      return 'Yesterday';
+      return l10n.commonYesterday;
     }
     return DateHelpers.formatIsoDate(date);
   }
@@ -303,6 +314,7 @@ class _ExpenseListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
     final amountText = CurrencyFormatter.formatAmount(
       expense.amountMinor,
@@ -312,10 +324,10 @@ class _ExpenseListCard extends StatelessWidget {
 
     final details = <String>[
       DateHelpers.formatTime24(expense.occurredAt),
-      expense.paidBy.label,
+      expense.paidBy.localizedLabel(l10n),
       if (expense.category.isFuel && expense.fuelQuantityMilliUnits != null)
         '${FuelMath.formatMilliUnits(expense.fuelQuantityMilliUnits!)} ${profile.fuelUnit.sqlValue}',
-      if (expense.isFullTank) 'Full Tank',
+      if (expense.isFullTank) l10n.expensesFullTankTag,
       if (expense.odometerKm != null) '${expense.odometerKm} km',
       if (expense.stationOrVendor != null) expense.stationOrVendor!,
       if (expense.notes != null) expense.notes!,
@@ -324,7 +336,7 @@ class _ExpenseListCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
@@ -341,7 +353,7 @@ class _ExpenseListCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      expense.category.label,
+                      expense.category.localizedLabel(l10n),
                       style: Theme.of(context).textTheme.titleSmall
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
@@ -366,7 +378,7 @@ class _ExpenseListCard extends StatelessWidget {
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   IconButton(
-                    tooltip: 'Delete Expense',
+                    tooltip: l10n.expensesDeleteTooltip,
                     onPressed: onDelete,
                     icon: Icon(
                       Icons.delete_outline,

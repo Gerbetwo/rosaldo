@@ -1,0 +1,908 @@
+{
+  "@@locale": "en",
+  "appTitle": "RodaSaldo",
+  "@appTitle": {
+    "description": "Application brand name"
+  },
+  "navDashboard": "Dashboard",
+  "navShifts": "Shifts",
+  "navExpenses": "Expenses",
+  "navExport": "Export",
+  "navSettings": "Settings",
+  "commonCancel": "Cancel",
+  "commonDelete": "Delete",
+  "commonSave": "Save",
+  "commonClose": "Close",
+  "commonYes": "Yes",
+  "commonNo": "No",
+  "commonNotAvailable": "N/A",
+  "commonToday": "Today",
+  "commonYesterday": "Yesterday",
+  "commonAll": "All",
+  "commonRequired": "Required",
+  "commonInvalidInput": "Invalid input",
+  "fuelUnitGallons": "Gallons",
+  "fuelUnitLiters": "Liters",
+  "splitModeNet": "% Net",
+  "splitModeGross": "% Gross",
+  "splitModeQuota": "Quota",
+  "splitRuleNetPercent": "{percent}% Net",
+  "@splitRuleNetPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "splitRuleGrossPercent": "{percent}% Gross",
+  "@splitRuleGrossPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "splitRuleQuotaShift": "Quota {amount}/shift",
+  "@splitRuleQuotaShift": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitRuleNetOfProfit": "{percent} of Net Profit",
+  "@splitRuleNetOfProfit": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "splitRuleGrossOfRevenue": "{percent} of Gross Revenue",
+  "@splitRuleGrossOfRevenue": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "splitRuleFixedDailyQuota": "Fixed Daily Quota ({amount}/shift)",
+  "@splitRuleFixedDailyQuota": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "periodToday": "Today",
+  "periodWeek": "Week",
+  "periodMonth": "Month",
+  "periodAll": "All",
+  "categoryFuel": "Fuel",
+  "categoryCommission": "Commission",
+  "categoryMaintenance": "Maintenance",
+  "categoryCarWash": "Car Wash",
+  "categoryTolls": "Tolls",
+  "categoryParking": "Parking",
+  "categoryFines": "Fines",
+  "categoryInsurance": "Insurance",
+  "categoryOther": "Other",
+  "paidByCarCash": "Car Cash",
+  "paidByDriver": "Driver",
+  "paidByOwner": "Owner",
+  "dashboardLoadError": "Error loading dashboard: {error}",
+  "@dashboardLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardQuickFuel": "+ Log Fuel",
+  "dashboardQuickExpense": "+ Log Expense",
+  "dashboardEmptyPeriod": "No shifts or expenses logged for {periodLabel} yet. Start a shift or log a fuel refill above.",
+  "@dashboardEmptyPeriod": {
+    "placeholders": {
+      "periodLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardShiftActive": "Shift Active · {platform}",
+  "@dashboardShiftActive": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardShiftStartedDetails": "Started {time} · {duration} · {odometer} km",
+  "@dashboardShiftStartedDetails": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      },
+      "odometer": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardEndShift": "End Shift",
+  "dashboardReadyToDrive": "Ready to Drive",
+  "dashboardOdometerReading": "Odometer: {odometer} km",
+  "@dashboardOdometerReading": {
+    "placeholders": {
+      "odometer": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardLogPastShift": "Log Past Shift",
+  "dashboardStartShift": "Start Shift",
+  "dashboardNetProfit": "Net Profit",
+  "dashboardMarginBadge": "{margin}% margin",
+  "@dashboardMarginBadge": {
+    "placeholders": {
+      "margin": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardGrossRevenue": "Gross Revenue",
+  "dashboardTotalExpenses": "Total Expenses",
+  "dashboardSettlementBreakdown": "Settlement Breakdown",
+  "dashboardDistance": "Distance",
+  "dashboardNetPerKm": "Net / km",
+  "dashboardFuelCost": "Fuel Cost",
+  "dashboardAvgKmPerUnit": "Avg km / {unit}",
+  "@dashboardAvgKmPerUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "shiftsTitle": "Shifts",
+  "shiftsLoadError": "Error loading shifts: {error}",
+  "@shiftsLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "shiftsDeleteDialogTitle": "Delete Shift?",
+  "shiftsDeleteDialogBody": "Remove the {platform} shift from {date}? Linked expenses will remain unlinked.",
+  "@shiftsDeleteDialogBody": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "shiftsDeletedSnackbar": "Shift deleted.",
+  "shiftsLogPastTooltip": "Log Past Shift",
+  "shiftsStartShort": "+ Start",
+  "shiftsEmptyTitle": "No work shifts logged yet",
+  "shiftsEmptyBody": "Start your shift when you hit the road or log a completed shift in seconds.",
+  "shiftsLogCompletedButton": "Log Completed Shift",
+  "shiftsCardStartedOpen": "Started {time} · Open",
+  "@shiftsCardStartedOpen": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "shiftsCardOpenBadge": "OPEN",
+  "shiftsCardTripsCount": "{count} trips",
+  "@shiftsCardTripsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shiftsCardStartOdo": "Start odo: {odometer} km",
+  "@shiftsCardStartOdo": {
+    "placeholders": {
+      "odometer": {
+        "type": "int"
+      }
+    }
+  },
+  "shiftsCardActiveStatus": "Active",
+  "shiftsDeleteTooltip": "Delete Shift",
+  "shiftStartedSnackbar": "Shift started.",
+  "shiftClosedSnackbar": "Shift closed and saved.",
+  "shiftCompletedLoggedSnackbar": "Completed shift logged.",
+  "shiftUpdatedSnackbar": "Shift updated.",
+  "shiftSaveErrorSnackbar": "Could not save shift: {error}",
+  "@shiftSaveErrorSnackbar": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "shiftSheetTitleStart": "Start Work Shift",
+  "shiftSheetTitleEnd": "End Work Shift",
+  "shiftSheetTitleLogCompleted": "Log Completed Shift",
+  "shiftSheetTitleEdit": "Edit Shift",
+  "shiftStartedAtOdoBanner": "Started at {time} · Start Odo: {odometer} km",
+  "@shiftStartedAtOdoBanner": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "odometer": {
+        "type": "int"
+      }
+    }
+  },
+  "shiftStartOdometerLabel": "Start Odometer (km)",
+  "shiftStartOdometerError": "Enter valid starting odometer",
+  "shiftPickStartLabel": "Start {dateTime}",
+  "@shiftPickStartLabel": {
+    "placeholders": {
+      "dateTime": {
+        "type": "String"
+      }
+    }
+  },
+  "shiftPickEndLabel": "End {dateTime}",
+  "@shiftPickEndLabel": {
+    "placeholders": {
+      "dateTime": {
+        "type": "String"
+      }
+    }
+  },
+  "shiftEndOdometerLabel": "End Odometer (km)",
+  "shiftEndOdometerRequiredError": "Enter ending odometer",
+  "shiftEndOdometerRangeError": "Must be >= start odometer ({startOdometer} km)",
+  "@shiftEndOdometerRangeError": {
+    "placeholders": {
+      "startOdometer": {
+        "type": "int"
+      }
+    }
+  },
+  "shiftGrossEarningsLabel": "Gross Earnings",
+  "shiftGrossEarningsRequiredError": "Enter gross earnings (0 if none)",
+  "shiftInvalidAmountError": "Enter valid amount",
+  "shiftSplitCashDigitalTips": "Split Cash / Digital & Tips",
+  "shiftCashLabel": "Cash",
+  "shiftDigitalLabel": "Digital",
+  "shiftTipsLabel": "Tips",
+  "shiftTripsOptionalLabel": "Trips (optional)",
+  "shiftNotesOptionalLabel": "Notes (optional)",
+  "shiftPlatformLabel": "Platform",
+  "shiftLogCompletedInstead": "Log Completed Shift Instead",
+  "shiftSubmitClose": "Close Shift",
+  "shiftSubmitSaveCompleted": "Save Completed Shift",
+  "shiftSubmitUpdate": "Update Shift",
+  "expensesTitle": "Expenses & Fuel",
+  "expensesLoadError": "Error loading expenses: {error}",
+  "@expensesLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "expensesDeleteDialogTitle": "Delete Expense?",
+  "expensesDeleteDialogBody": "Remove this {category} entry from {date}?",
+  "@expensesDeleteDialogBody": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "expensesDeletedSnackbar": "Expense deleted.",
+  "expensesPlusFuel": "+ Fuel",
+  "expensesPlusExpense": "+ Expense",
+  "expensesEmptyAllTitle": "No expenses logged yet",
+  "expensesEmptyCategoryTitle": "No {category} expenses",
+  "@expensesEmptyCategoryTitle": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "expensesEmptyBody": "Log fuel stops, commissions, car washes, and maintenance in seconds.",
+  "expensesFullTankTag": "Full Tank",
+  "expensesDeleteTooltip": "Delete Expense",
+  "quickExpenseUpdatedSnackbar": "Expense updated.",
+  "quickExpenseSavedSnackbar": "Expense saved.",
+  "quickExpenseSaveErrorSnackbar": "Could not save expense: {error}",
+  "@quickExpenseSaveErrorSnackbar": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "quickExpenseTitleEdit": "Edit Expense",
+  "quickExpenseTitleNew": "Quick Expense",
+  "quickExpenseAmountLabel": "Amount",
+  "quickExpenseAmountError": "Enter an amount greater than 0",
+  "quickExpensePaidByLabel": "Paid By",
+  "quickExpenseOdometerLabel": "Odometer (km)",
+  "quickExpenseNotesVendorLabel": "Note / Vendor (optional)",
+  "quickExpenseSubmitUpdate": "Update Expense",
+  "quickExpenseSubmitSave": "Save Expense",
+  "quickFuelUpdatedSnackbar": "Fuel log updated.",
+  "quickFuelSavedSnackbar": "Fuel refill saved.",
+  "quickFuelSaveErrorSnackbar": "Could not save fuel log: {error}",
+  "@quickFuelSaveErrorSnackbar": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "quickFuelTitleEdit": "Edit Fuel Refill",
+  "quickFuelTitleNew": "Quick Fuel Refill",
+  "quickFuelTotalCostLabel": "Total Cost",
+  "quickFuelAutoCalcFromQtyPrice": "Auto-calculated from quantity & unit price",
+  "quickFuelTotalCostError": "Enter a fuel cost greater than 0",
+  "quickFuelQuantityLabel": "Quantity ({unit})",
+  "@quickFuelQuantityLabel": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "quickFuelAutoCalculated": "Auto-calculated",
+  "quickFuelUnitPriceLabel": "Price / {unit}",
+  "@quickFuelUnitPriceLabel": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "quickFuelInvalidKmError": "Enter valid km",
+  "quickFuelFullTankSubtitle": "Improves tank-to-tank fuel efficiency accuracy",
+  "quickFuelStationLabel": "Gas Station (optional)",
+  "quickFuelAddStation": "Add station name",
+  "quickFuelSubmitUpdate": "Update Fuel Log",
+  "quickFuelSubmitSave": "Save Fuel",
+  "exportPresetThisWeek": "This Week",
+  "exportPresetLastWeek": "Last Week",
+  "exportPresetThisMonth": "This Month",
+  "exportPresetLastMonth": "Last Month",
+  "exportPresetToday": "Today",
+  "exportPresetAllTime": "All Time",
+  "exportPresetCustom": "Custom",
+  "exportTitle": "Export & Share",
+  "exportLoadError": "Error preparing export: {error}",
+  "@exportLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFailedSnackbar": "Export failed: {error}",
+  "@exportFailedSnackbar": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportRecapCopiedSnackbar": "Settlement recap copied to clipboard.",
+  "exportDeleteDialogTitle": "Delete Export File?",
+  "exportDeleteDialogBody": "Remove \"{fileName}\" from local storage?",
+  "@exportDeleteDialogBody": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "exportDeletedSnackbar": "Deleted {fileName}.",
+  "@exportDeletedSnackbar": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "exportGeneratingButton": "Generating Workbook...",
+  "exportExcelShareButton": "Export & Share Excel (.xlsx)",
+  "exportShareTextButton": "Share Text Recap",
+  "exportCopyRecapButton": "Copy Recap",
+  "exportRecentTitle": "Recent Exports",
+  "exportRecentLoadError": "Could not read saved exports: {error}",
+  "@exportRecentLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportRecentEmpty": "No exported .xlsx files saved yet.",
+  "exportPreviewCounts": "{shifts} Shifts · {fuelLogs} Fuel Logs · {expenses} Expenses",
+  "@exportPreviewCounts": {
+    "placeholders": {
+      "shifts": {
+        "type": "int"
+      },
+      "fuelLogs": {
+        "type": "int"
+      },
+      "expenses": {
+        "type": "int"
+      }
+    }
+  },
+  "exportEmptyPeriod": "No shifts or expenses found for {range}. Choose another date range or log records first.",
+  "@exportEmptyPeriod": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "exportPartyShareLabel": "{name} Share",
+  "@exportPartyShareLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportShareReportTooltip": "Share Report",
+  "exportDeleteReportTooltip": "Delete Report",
+  "exportFeedbackShared": "Shared {fileName}",
+  "@exportFeedbackShared": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFeedbackSaved": "Saved {fileName}",
+  "@exportFeedbackSaved": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFeedbackSavedAt": "Saved Excel report at {path}",
+  "@exportFeedbackSavedAt": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFeedbackShareClosed": "Share closed ({fileName})",
+  "@exportFeedbackShareClosed": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFeedbackReportSavedAt": "Report saved at {path}",
+  "@exportFeedbackReportSavedAt": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFeedbackTextShared": "Text recap shared.",
+  "exportFeedbackShareCancelled": "Share cancelled.",
+  "exportFeedbackShareUnavailableCopied": "Share unavailable; settlement recap copied to clipboard.",
+  "recapHeader": "RodaSaldo Settlement — {vehicle}",
+  "@recapHeader": {
+    "placeholders": {
+      "vehicle": {
+        "type": "String"
+      }
+    }
+  },
+  "recapPeriod": "Period: {period}",
+  "@recapPeriod": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "recapShiftsSummary": "Shifts: {total} ({closed} closed) · Distance: {distance} km",
+  "@recapShiftsSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "closed": {
+        "type": "int"
+      },
+      "distance": {
+        "type": "int"
+      }
+    }
+  },
+  "recapMarginSuffix": " ({margin}% margin)",
+  "@recapMarginSuffix": {
+    "placeholders": {
+      "margin": {
+        "type": "String"
+      }
+    }
+  },
+  "recapFuelCost": "Fuel Cost",
+  "recapOtherExpenses": "Other Expenses",
+  "recapSplitRule": "Split Rule: {rule}",
+  "@recapSplitRule": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "recapOwnerLine": "Owner ({owner}): {amount}",
+  "@recapOwnerLine": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recapDriverLine": "Driver ({driver}): {amount}",
+  "@recapDriverLine": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recapPaidByLine": "Paid By: {breakdown}",
+  "@recapPaidByLine": {
+    "placeholders": {
+      "breakdown": {
+        "type": "String"
+      }
+    }
+  },
+  "recapSubject": "RodaSaldo Report: {vehicle} ({period})",
+  "@recapSubject": {
+    "placeholders": {
+      "vehicle": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "recapShareFileSubject": "RodaSaldo Report: {fileName}",
+  "@recapShareFileSubject": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "recapShareFileText": "RodaSaldo Excel Report ({fileName})",
+  "@recapShareFileText": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "excelSheetSummary": "Summary",
+  "excelSheetShifts": "Shifts",
+  "excelSheetFuelLog": "Fuel Log",
+  "excelSheetAllExpenses": "All Expenses",
+  "excelBannerTitle": "RodaSaldo — Financial & Accountability Report",
+  "excelMetaVehicle": "Vehicle",
+  "excelMetaPlate": "Plate",
+  "excelMetaDriver": "Driver",
+  "excelMetaOwner": "Owner",
+  "excelMetaPeriod": "Report Period",
+  "excelMetaGeneratedAt": "Generated At",
+  "excelMetaCurrency": "Currency",
+  "excelMetaFuelUnit": "Fuel Unit",
+  "excelMetaSplitRule": "Split Rule",
+  "excelSecProfitability": "Profitability & Settlement",
+  "excelColMetric": "Metric",
+  "excelColValue": "Value",
+  "excelRowGrossFares": "Gross Fares",
+  "excelRowTips": "Tips",
+  "excelRowTotalGrossRevenue": "Total Gross Revenue",
+  "excelRowCashEarnings": "Cash Earnings",
+  "excelRowDigitalEarnings": "Digital Earnings",
+  "excelRowFuelCost": "Fuel Cost",
+  "excelRowNonFuelExpenses": "Non-Fuel Expenses",
+  "excelRowTotalExpenses": "Total Expenses",
+  "excelRowNetProfit": "Net Profit",
+  "excelRowProfitMargin": "Profit Margin (%)",
+  "excelRowOwnerShare": "Owner Share ({owner})",
+  "@excelRowOwnerShare": {
+    "placeholders": {
+      "owner": {
+        "type": "String"
+      }
+    }
+  },
+  "excelRowDriverShare": "Driver Share ({driver})",
+  "@excelRowDriverShare": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "excelSecOperationalKpis": "Operational KPIs",
+  "excelColKpi": "KPI",
+  "excelRowClosedShifts": "Closed Shifts",
+  "excelRowOpenShifts": "Open Shifts",
+  "excelRowTotalTrips": "Total Trips",
+  "excelRowTotalDistanceKm": "Total Distance (km)",
+  "excelRowTotalHoursWorked": "Total Hours Worked",
+  "excelRowRevenuePerKm": "Revenue / km",
+  "excelRowCostPerKm": "Cost / km",
+  "excelRowNetProfitPerKm": "Net Profit / km",
+  "excelRowNetProfitPerHr": "Net Profit / hr",
+  "excelRowAvgFuelEfficiency": "Avg Fuel Efficiency (km/{unit})",
+  "@excelRowAvgFuelEfficiency": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "excelSecExpensesByCategory": "Expenses by Category",
+  "excelColCategory": "Category",
+  "excelColEntriesCount": "Entries Count",
+  "excelColTotalAmount": "Total Amount",
+  "excelColPercentTotal": "% of Total Expenses",
+  "excelEmptyExpenses": "No expenses recorded in selected period",
+  "excelSecExpensesByPayer": "Expenses by Payer (Paid By)",
+  "excelColPaidBy": "Paid By",
+  "excelEmptyShifts": "No shifts recorded in selected period",
+  "excelEmptyFuel": "No fuel logs recorded in selected period",
+  "excelTotalRow": "TOTAL",
+  "excelTotalAvgRow": "TOTAL / AVG",
+  "excelColDate": "Date",
+  "excelColStartTime": "Start Time",
+  "excelColEndTime": "End Time",
+  "excelColDurationHours": "Duration (h)",
+  "excelColStatus": "Status",
+  "excelColPlatform": "Platform",
+  "excelColStartOdometer": "Start Odometer (km)",
+  "excelColEndOdometer": "End Odometer (km)",
+  "excelColDistanceKm": "Distance (km)",
+  "excelColTrips": "Trips",
+  "excelColGrossFares": "Gross Fares",
+  "excelColCash": "Cash",
+  "excelColDigital": "Digital",
+  "excelColTips": "Tips",
+  "excelColTotalRevenue": "Total Revenue",
+  "excelColLinkedExpenses": "Linked Expenses",
+  "excelColShiftNet": "Shift Net",
+  "excelColNotes": "Notes",
+  "excelStatusOpen": "Open",
+  "excelStatusClosed": "Closed",
+  "excelColDateTime": "Date & Time",
+  "excelColOdometerKm": "Odometer (km)",
+  "excelColDistanceSincePrev": "Distance Since Prev (km)",
+  "excelColQuantity": "Quantity ({unit})",
+  "@excelColQuantity": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "excelColUnitPrice": "Unit Price",
+  "excelColTotalCost": "Total Cost",
+  "excelColFullTank": "Full Tank",
+  "excelColEfficiency": "Efficiency (km/{unit})",
+  "@excelColEfficiency": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "excelColStationVendor": "Station / Vendor",
+  "excelColAmount": "Amount",
+  "excelColLinkedShiftDate": "Linked Shift Date",
+  "excelColVendorStation": "Vendor / Station",
+  "settingsTitle": "Settings",
+  "settingsSavedSnackbar": "Vehicle settings saved.",
+  "settingsSaveErrorSnackbar": "Could not save settings: {error}",
+  "@settingsSaveErrorSnackbar": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLoadError": "Error loading settings: {error}",
+  "@settingsLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsVehicleSection": "Vehicle Profile",
+  "settingsVehicleNameLabel": "Vehicle Name",
+  "settingsVehicleNameHint": "e.g., Chevrolet Spark GT",
+  "settingsVehicleNameError": "Vehicle name is required",
+  "settingsPlateLabel": "License Plate (optional)",
+  "settingsOdometerLabel": "Current Odometer",
+  "settingsOdometerError": "Enter >= 0",
+  "settingsDriverNameLabel": "Driver Name",
+  "settingsOwnerNameLabel": "Owner Name",
+  "settingsCurrencyUnitsSection": "Currency & Units",
+  "settingsCurrencyCodeLabel": "Currency Code",
+  "settingsCurrencyCodeHint": "COP, USD",
+  "settingsCurrencySymbolLabel": "Symbol",
+  "settingsFuelUnitLabel": "Fuel Unit",
+  "settingsSplitSection": "Settlement Split Rule",
+  "settingsQuotaLabel": "Fixed Daily Quota per Active Shift",
+  "settingsQuotaError": "Enter valid quota >= 0",
+  "settingsOwnerShareLabel": "Owner Share (%)",
+  "settingsDriverShareHelper": "Driver share: {percent}%",
+  "@settingsDriverShareHelper": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPercentRangeError": "Enter percentage between 0 and 100",
+  "settingsSaveButton": "Save Settings",
+  "settingsAppPreferencesSection": "Appearance & Language",
+  "settingsThemeLabel": "Theme",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsLanguageLabel": "Language",
+  "settingsLanguageSystem": "System",
+  "settingsLanguageEnglish": "English",
+  "settingsLanguageSpanish": "Español",
+  "settingsDataBackupSection": "Data & Backup",
+  "settingsLastBackupLabel": "Last backup",
+  "settingsLastBackupNever": "Never",
+  "settingsLocalRecordsSummary": "{shifts} shifts · {expenses} expenses stored locally",
+  "@settingsLocalRecordsSummary": {
+    "placeholders": {
+      "shifts": {
+        "type": "int"
+      },
+      "expenses": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsCreateBackupButton": "Create Backup (.json)",
+  "settingsRestoreBackupButton": "Restore Backup (.json)",
+  "settingsRestorePreviewTitle": "Restore Backup?",
+  "settingsRestorePreviewWarning": "Restoring replaces all current local vehicle, shift, and expense records. This cannot be undone.",
+  "settingsRestorePreviewDate": "Backup date: {date}",
+  "@settingsRestorePreviewDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRestorePreviewVehicle": "Vehicle: {vehicle}",
+  "@settingsRestorePreviewVehicle": {
+    "placeholders": {
+      "vehicle": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRestorePreviewCounts": "Records: {shifts} shifts · {expenses} expenses",
+  "@settingsRestorePreviewCounts": {
+    "placeholders": {
+      "shifts": {
+        "type": "int"
+      },
+      "expenses": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsRestoreConfirmButton": "Restore Records",
+  "settingsBackupCreatedShared": "Backup shared: {fileName}",
+  "@settingsBackupCreatedShared": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsBackupCreatedSaved": "Backup saved: {fileName}",
+  "@settingsBackupCreatedSaved": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsBackupSavedAt": "Backup saved at {path}",
+  "@settingsBackupSavedAt": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsBackupFailed": "Backup failed: {error}",
+  "@settingsBackupFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRestoreSuccess": "Restored {shifts} shifts and {expenses} expenses.",
+  "@settingsRestoreSuccess": {
+    "placeholders": {
+      "shifts": {
+        "type": "int"
+      },
+      "expenses": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsRestoreFailed": "Restore failed: {error}",
+  "@settingsRestoreFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "backupErrorInvalidJson": "Selected file is not valid JSON.",
+  "backupErrorUnsupportedVersion": "Unsupported backup format version.",
+  "backupErrorWrongAppId": "This file does not belong to RodaSaldo.",
+  "backupErrorCorruptData": "Backup file is missing required fields or has invalid data.",
+  "backupErrorBrokenLinks": "Backup contains shifts or expenses linked to missing records.",
+  "settingsAppVersion": "RodaSaldo v{version} (Build {buildNumber})",
+  "@settingsAppVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "buildNumber": {
+        "type": "String"
+      }
+    }
+  }
+}

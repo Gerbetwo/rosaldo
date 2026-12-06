@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../../settings/domain/vehicle_profile.dart';
 import '../../domain/expense.dart';
 import '../../domain/fuel_math.dart';
@@ -224,6 +225,7 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
       return;
     }
 
+    final l10n = context.l10n;
     final code = widget.profile.currencyCode;
     final amountMinor = CurrencyFormatter.tryParseInput(
       _totalCostController.text,
@@ -281,7 +283,9 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _isEditing ? 'Fuel log updated.' : 'Fuel refill saved.',
+            _isEditing
+                ? l10n.quickFuelUpdatedSnackbar
+                : l10n.quickFuelSavedSnackbar,
           ),
         ),
       );
@@ -289,7 +293,11 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
       final error = ref.read(expensesControllerProvider).error;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Could not save fuel log: ${error ?? 'Invalid input'}'),
+          content: Text(
+            l10n.quickFuelSaveErrorSnackbar(
+              '${error ?? l10n.commonInvalidInput}',
+            ),
+          ),
         ),
       );
     }
@@ -297,6 +305,7 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final unit = widget.profile.fuelUnit.sqlValue;
     final symbol = widget.profile.currencySymbol;
     final code = widget.profile.currencyCode;
@@ -312,7 +321,7 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
-              _isEditing ? 'Edit Fuel Refill' : 'Quick Fuel Refill',
+              _isEditing ? l10n.quickFuelTitleEdit : l10n.quickFuelTitleNew,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 16),
@@ -330,10 +339,10 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
               ],
               style: Theme.of(context).textTheme.headlineSmall,
               decoration: InputDecoration(
-                labelText: 'Total Cost',
+                labelText: l10n.quickFuelTotalCostLabel,
                 prefixText: '$symbol ',
                 helperText: _autoComputedField == _FuelField.totalCost
-                    ? 'Auto-calculated from quantity & unit price'
+                    ? l10n.quickFuelAutoCalcFromQtyPrice
                     : null,
               ),
               onChanged: (_) => _onFieldChanged(_FuelField.totalCost),
@@ -343,7 +352,7 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
                   currencyCode: code,
                 );
                 if (parsed == null || parsed <= 0) {
-                  return 'Enter a fuel cost greater than 0';
+                  return l10n.quickFuelTotalCostError;
                 }
                 return null;
               },
@@ -362,9 +371,9 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                     ],
                     decoration: InputDecoration(
-                      labelText: 'Quantity ($unit)',
+                      labelText: l10n.quickFuelQuantityLabel(unit),
                       helperText: _autoComputedField == _FuelField.quantity
-                          ? 'Auto-calculated'
+                          ? l10n.quickFuelAutoCalculated
                           : null,
                     ),
                     onChanged: (_) => _onFieldChanged(_FuelField.quantity),
@@ -384,10 +393,10 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
                       ),
                     ],
                     decoration: InputDecoration(
-                      labelText: 'Price / $unit',
+                      labelText: l10n.quickFuelUnitPriceLabel(unit),
                       prefixText: '$symbol ',
                       helperText: _autoComputedField == _FuelField.unitPrice
-                          ? 'Auto-calculated'
+                          ? l10n.quickFuelAutoCalculated
                           : null,
                     ),
                     onChanged: (_) => _onFieldChanged(_FuelField.unitPrice),
@@ -403,8 +412,8 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
               inputFormatters: <TextInputFormatter>[
                 FilteringTextInputFormatter.digitsOnly,
               ],
-              decoration: const InputDecoration(
-                labelText: 'Odometer (km)',
+              decoration: InputDecoration(
+                labelText: l10n.quickExpenseOdometerLabel,
                 suffixText: 'km',
               ),
               validator: (String? value) {
@@ -414,7 +423,7 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
                 }
                 final parsed = int.tryParse(trimmed);
                 if (parsed == null || parsed < 0) {
-                  return 'Enter valid km';
+                  return l10n.quickFuelInvalidKmError;
                 }
                 return null;
               },
@@ -422,17 +431,18 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
             const SizedBox(height: 8),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Full Tank'),
-              subtitle: const Text(
-                'Improves tank-to-tank fuel efficiency accuracy',
-              ),
+              title: Text(l10n.expensesFullTankTag),
+              subtitle: Text(l10n.quickFuelFullTankSubtitle),
               value: _isFullTank,
               onChanged: (bool value) {
                 setState(() => _isFullTank = value);
               },
             ),
             const SizedBox(height: 8),
-            Text('Paid By', style: Theme.of(context).textTheme.labelLarge),
+            Text(
+              l10n.quickExpensePaidByLabel,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -441,7 +451,7 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
                 return ChoiceChip(
                   label: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(source.label),
+                    child: Text(source.localizedLabel(l10n)),
                   ),
                   selected: _paidBy == source,
                   onSelected: (_) => setState(() => _paidBy = source),
@@ -453,8 +463,8 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
               TextFormField(
                 controller: _stationController,
                 textInputAction: TextInputAction.done,
-                decoration: const InputDecoration(
-                  labelText: 'Gas Station (optional)',
+                decoration: InputDecoration(
+                  labelText: l10n.quickFuelStationLabel,
                 ),
               ),
               const SizedBox(height: 12),
@@ -466,7 +476,7 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
                     setState(() => _showOptionalDetails = true);
                   },
                   icon: const Icon(Icons.add),
-                  label: const Text('Add station name'),
+                  label: Text(l10n.quickFuelAddStation),
                 ),
               ),
             const SizedBox(height: 12),
@@ -479,7 +489,11 @@ class _QuickFuelSheetState extends ConsumerState<QuickFuelSheet> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Text(_isEditing ? 'Update Fuel Log' : 'Save Fuel'),
+                  : Text(
+                      _isEditing
+                          ? l10n.quickFuelSubmitUpdate
+                          : l10n.quickFuelSubmitSave,
+                    ),
             ),
           ],
         ),

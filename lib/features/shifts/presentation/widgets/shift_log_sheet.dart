@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_helpers.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../../settings/domain/vehicle_profile.dart';
 import '../../domain/shift.dart';
 import '../providers/shifts_providers.dart';
@@ -230,6 +231,7 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
       return;
     }
 
+    final l10n = context.l10n;
     final code = widget.profile.currencyCode;
     final startOdo = int.tryParse(_startOdoController.text.trim()) ?? 0;
     final endOdo = int.tryParse(_endOdoController.text.trim());
@@ -276,7 +278,7 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
           platform: _platform,
           notes: _notesController.text,
         );
-        successMessage = 'Shift started.';
+        successMessage = l10n.shiftStartedSnackbar;
 
       case _ShiftFormMode.end:
         final active = widget.activeShift!;
@@ -291,7 +293,7 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
           platform: _platform,
           notes: _notesController.text,
         );
-        successMessage = 'Shift closed and saved.';
+        successMessage = l10n.shiftClosedSnackbar;
 
       case _ShiftFormMode.logCompleted:
         success = await controller.logCompletedShift(
@@ -308,7 +310,7 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
           platform: _platform,
           notes: _notesController.text,
         );
-        successMessage = 'Completed shift logged.';
+        successMessage = l10n.shiftCompletedLoggedSnackbar;
 
       case _ShiftFormMode.edit:
         final existing = widget.editingShift!;
@@ -328,7 +330,7 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
               : _notesController.text.trim(),
         );
         success = await controller.updateShift(updated);
-        successMessage = 'Shift updated.';
+        successMessage = l10n.shiftUpdatedSnackbar;
     }
 
     if (!mounted) {
@@ -344,7 +346,9 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
       final error = ref.read(shiftsControllerProvider).error;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Could not save shift: ${error ?? 'Invalid input'}'),
+          content: Text(
+            l10n.shiftSaveErrorSnackbar('${error ?? l10n.commonInvalidInput}'),
+          ),
         ),
       );
     }
@@ -352,6 +356,7 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final code = widget.profile.currencyCode;
     final symbol = widget.profile.currencySymbol;
     final allowDecimalMoney = CurrencyFormatter.decimalDigitsFor(code) > 0;
@@ -363,10 +368,10 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
         (_mode == _ShiftFormMode.edit && widget.editingShift!.isClosed);
 
     final title = switch (_mode) {
-      _ShiftFormMode.start => 'Start Work Shift',
-      _ShiftFormMode.end => 'End Work Shift',
-      _ShiftFormMode.logCompleted => 'Log Completed Shift',
-      _ShiftFormMode.edit => 'Edit Shift',
+      _ShiftFormMode.start => l10n.shiftSheetTitleStart,
+      _ShiftFormMode.end => l10n.shiftSheetTitleEnd,
+      _ShiftFormMode.logCompleted => l10n.shiftSheetTitleLogCompleted,
+      _ShiftFormMode.edit => l10n.shiftSheetTitleEdit,
     };
 
     return SingleChildScrollView(
@@ -385,7 +390,10 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Text(
-                    'Started at ${DateHelpers.formatTime24(widget.activeShift!.startedAt)} · Start Odo: ${widget.activeShift!.startOdometerKm} km',
+                    l10n.shiftStartedAtOdoBanner(
+                      DateHelpers.formatTime24(widget.activeShift!.startedAt),
+                      widget.activeShift!.startOdometerKm,
+                    ),
                   ),
                 ),
               ),
@@ -400,14 +408,14 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
                 inputFormatters: <TextInputFormatter>[
                   FilteringTextInputFormatter.digitsOnly,
                 ],
-                decoration: const InputDecoration(
-                  labelText: 'Start Odometer (km)',
+                decoration: InputDecoration(
+                  labelText: l10n.shiftStartOdometerLabel,
                   suffixText: 'km',
                 ),
                 validator: (String? value) {
                   final parsed = int.tryParse(value?.trim() ?? '');
                   if (parsed == null || parsed < 0) {
-                    return 'Enter valid starting odometer';
+                    return l10n.shiftStartOdometerError;
                   }
                   return null;
                 },
@@ -424,7 +432,9 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
                       onPressed: () => _pickDateTime(isStart: true),
                       icon: const Icon(Icons.schedule),
                       label: Text(
-                        'Start ${DateHelpers.formatIsoDate(_startedAt).substring(5)} ${DateHelpers.formatTime24(_startedAt)}',
+                        l10n.shiftPickStartLabel(
+                          '${DateHelpers.formatIsoDate(_startedAt).substring(5)} ${DateHelpers.formatTime24(_startedAt)}',
+                        ),
                       ),
                     ),
                   ),
@@ -434,7 +444,9 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
                       onPressed: () => _pickDateTime(isStart: false),
                       icon: const Icon(Icons.flag),
                       label: Text(
-                        'End ${DateHelpers.formatIsoDate(_endedAt).substring(5)} ${DateHelpers.formatTime24(_endedAt)}',
+                        l10n.shiftPickEndLabel(
+                          '${DateHelpers.formatIsoDate(_endedAt).substring(5)} ${DateHelpers.formatTime24(_endedAt)}',
+                        ),
                       ),
                     ),
                   ),
@@ -451,8 +463,8 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
                 inputFormatters: <TextInputFormatter>[
                   FilteringTextInputFormatter.digitsOnly,
                 ],
-                decoration: const InputDecoration(
-                  labelText: 'End Odometer (km)',
+                decoration: InputDecoration(
+                  labelText: l10n.shiftEndOdometerLabel,
                   suffixText: 'km',
                 ),
                 validator: (String? value) {
@@ -462,10 +474,10 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
                       widget.activeShift?.startOdometerKm ??
                       0;
                   if (endOdo == null || endOdo < 0) {
-                    return 'Enter ending odometer';
+                    return l10n.shiftEndOdometerRequiredError;
                   }
                   if (endOdo < startOdo) {
-                    return 'Must be >= start odometer ($startOdo km)';
+                    return l10n.shiftEndOdometerRangeError(startOdo);
                   }
                   return null;
                 },
@@ -484,20 +496,20 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
                 ],
                 style: Theme.of(context).textTheme.headlineSmall,
                 decoration: InputDecoration(
-                  labelText: 'Gross Earnings',
+                  labelText: l10n.shiftGrossEarningsLabel,
                   prefixText: '$symbol ',
                 ),
                 validator: (String? value) {
                   final trimmed = value?.trim() ?? '';
                   if (trimmed.isEmpty) {
-                    return 'Enter gross earnings (0 if none)';
+                    return l10n.shiftGrossEarningsRequiredError;
                   }
                   final parsed = CurrencyFormatter.tryParseInput(
                     trimmed,
                     currencyCode: code,
                   );
                   if (parsed == null || parsed < 0) {
-                    return 'Enter valid amount';
+                    return l10n.shiftInvalidAmountError;
                   }
                   return null;
                 },
@@ -505,7 +517,7 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
               const SizedBox(height: 4),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Split Cash / Digital & Tips'),
+                title: Text(l10n.shiftSplitCashDigitalTips),
                 value: _splitEarnings,
                 onChanged: (bool value) {
                   setState(() => _splitEarnings = value);
@@ -521,7 +533,7 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
                           decimal: allowDecimalMoney,
                         ),
                         decoration: InputDecoration(
-                          labelText: 'Cash',
+                          labelText: l10n.shiftCashLabel,
                           prefixText: '$symbol ',
                         ),
                         onChanged: (_) => _syncGrossFromSplit(),
@@ -535,7 +547,7 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
                           decimal: allowDecimalMoney,
                         ),
                         decoration: InputDecoration(
-                          labelText: 'Digital',
+                          labelText: l10n.shiftDigitalLabel,
                           prefixText: '$symbol ',
                         ),
                         onChanged: (_) => _syncGrossFromSplit(),
@@ -549,7 +561,7 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
                           decimal: allowDecimalMoney,
                         ),
                         decoration: InputDecoration(
-                          labelText: 'Tips',
+                          labelText: l10n.shiftTipsLabel,
                           prefixText: '$symbol ',
                         ),
                       ),
@@ -567,8 +579,8 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
                       inputFormatters: <TextInputFormatter>[
                         FilteringTextInputFormatter.digitsOnly,
                       ],
-                      decoration: const InputDecoration(
-                        labelText: 'Trips (optional)',
+                      decoration: InputDecoration(
+                        labelText: l10n.shiftTripsOptionalLabel,
                       ),
                     ),
                   ),
@@ -576,8 +588,8 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
                   Expanded(
                     child: TextFormField(
                       controller: _notesController,
-                      decoration: const InputDecoration(
-                        labelText: 'Notes (optional)',
+                      decoration: InputDecoration(
+                        labelText: l10n.shiftNotesOptionalLabel,
                       ),
                     ),
                   ),
@@ -585,7 +597,10 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
               ),
               const SizedBox(height: 12),
             ],
-            Text('Platform', style: Theme.of(context).textTheme.labelLarge),
+            Text(
+              l10n.shiftPlatformLabel,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -612,7 +627,7 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
                     });
                   },
                   icon: const Icon(Icons.history),
-                  label: const Text('Log Completed Shift Instead'),
+                  label: Text(l10n.shiftLogCompletedInstead),
                 ),
               ),
             ],
@@ -627,10 +642,11 @@ class _ShiftLogSheetState extends ConsumerState<ShiftLogSheet> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : Text(switch (_mode) {
-                      _ShiftFormMode.start => 'Start Shift',
-                      _ShiftFormMode.end => 'Close Shift',
-                      _ShiftFormMode.logCompleted => 'Save Completed Shift',
-                      _ShiftFormMode.edit => 'Update Shift',
+                      _ShiftFormMode.start => l10n.dashboardStartShift,
+                      _ShiftFormMode.end => l10n.shiftSubmitClose,
+                      _ShiftFormMode.logCompleted =>
+                        l10n.shiftSubmitSaveCompleted,
+                      _ShiftFormMode.edit => l10n.shiftSubmitUpdate,
                     }),
             ),
           ],

@@ -46,6 +46,9 @@ dependencies:
   share_plus: ^13.3.1
   intl: ^0.20.3
   uuid: ^4.6.0
+  flutter_localizations:
+    sdk: flutter
+  file_picker: ^13.4.1
 
 dev_dependencies:
   flutter_test:
@@ -70,6 +73,7 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  generate: true
 
   # To add assets to your application, add an assets section, like this:
   # assets:

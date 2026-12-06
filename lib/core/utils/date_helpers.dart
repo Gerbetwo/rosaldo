@@ -45,4 +45,35 @@ abstract final class DateHelpers {
     final minutes = totalMinutes % 60;
     return '${hours}h ${minutes}m';
   }
+
+  /// Creates a locale-aware [DateFormat] that falls back cleanly when `intl`
+  /// locale symbol tables have not yet been initialized (e.g., pure-Dart tests).
+  static DateFormat safeDateFormat(String pattern, [String? localeName]) {
+    if (localeName != null && !localeName.startsWith('en')) {
+      try {
+        if (DateFormat.localeExists(localeName)) {
+          return DateFormat(pattern, localeName);
+        }
+      } on Exception {
+        // Fall through to default built-in en_US date symbols.
+      }
+    }
+    return DateFormat(pattern);
+  }
+
+  /// Formats an inclusive date range cleanly, falling back to [allTimeLabel].
+  static String formatReadableRange(
+    DateTime? start,
+    DateTime? end, {
+    String? localeName,
+    String allTimeLabel = 'All Time',
+  }) {
+    if (start == null || end == null) {
+      return allTimeLabel;
+    }
+    final fmt = safeDateFormat('MMM d, y', localeName);
+    final startLabel = fmt.format(start);
+    final endLabel = fmt.format(end);
+    return startLabel == endLabel ? startLabel : '$startLabel – $endLabel';
+  }
 }

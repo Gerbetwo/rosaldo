@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_helpers.dart';
+import '../../../l10n/l10n_extensions.dart';
 import '../domain/export_date_range.dart';
 import '../domain/export_report_data.dart';
 import '../domain/saved_export_file.dart';
 import '../domain/text_summary_formatter.dart';
+import 'export_labels_l10n.dart';
 import 'providers/export_providers.dart';
 
 /// Offline-first 4-sheet Excel (.xlsx) export, recap sharing, and recent reports.
@@ -68,18 +70,21 @@ class ExportScreen extends ConsumerWidget {
 
     final error = ref.read(exportControllerProvider).error;
     if (error != null && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Export failed: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.exportFailedSnackbar('$error'))),
+      );
     }
   }
 
   Future<void> _copyRecap(BuildContext context, ExportReportData data) async {
-    final recap = TextSummaryFormatter.format(data);
+    final l10n = context.l10n;
+    final labels = buildLocalizedExportLabels(l10n);
+    final recap = TextSummaryFormatter.format(data, labels: labels);
     await Clipboard.setData(ClipboardData(text: recap));
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Settlement recap copied to clipboard.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.exportRecapCopiedSnackbar)));
     }
   }
 
@@ -88,20 +93,21 @@ class ExportScreen extends ConsumerWidget {
     WidgetRef ref,
     SavedExportFile file,
   ) async {
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Delete Export File?'),
-          content: Text('Remove "${file.fileName}" from local storage?'),
+          title: Text(l10n.exportDeleteDialogTitle),
+          content: Text(l10n.exportDeleteDialogBody(file.fileName)),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.commonCancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Delete'),
+              child: Text(l10n.commonDelete),
             ),
           ],
         );
@@ -112,31 +118,35 @@ class ExportScreen extends ConsumerWidget {
     }
     await ref.read(exportControllerProvider.notifier).deleteSavedFile(file);
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Deleted ${file.fileName}.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.exportDeletedSnackbar(file.fileName))),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final labels = buildLocalizedExportLabels(l10n);
     final selectedRange = ref.watch(selectedExportRangeProvider);
     final reportAsync = ref.watch(exportReportDataProvider);
     final savedExportsAsync = ref.watch(savedExportsProvider);
     final controllerState = ref.watch(exportControllerProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Export & Share')),
+      appBar: AppBar(title: Text(l10n.exportTitle)),
       body: reportAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace stackTrace) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text('Error preparing export: $error'),
+            child: Text(l10n.exportLoadError('$error')),
           ),
         ),
         data: (ExportReportData data) {
           final isBusy = controllerState.isLoading;
           final colorScheme = Theme.of(context).colorScheme;
+          final readableRange = data.dateRange.formatReadableLocalized(l10n);
 
           return SafeArea(
             child: ListView(
@@ -153,7 +163,7 @@ class ExportScreen extends ConsumerWidget {
                           key: Key('export_preset_${preset.name}'),
                           label: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Text(preset.label),
+                            child: Text(preset.localizedLabel(l10n)),
                           ),
                           selected: selectedRange.preset == preset,
                           onSelected: (_) => _handlePresetSelected(
@@ -177,7 +187,7 @@ class ExportScreen extends ConsumerWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      data.dateRange.formatReadable(),
+                      readableRange,
                       key: const Key('export_active_range_label'),
                       style: Theme.of(context).textTheme.bodyMedium
                           ?.copyWith(fontWeight: FontWeight.w600),
@@ -185,7 +195,7 @@ class ExportScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                _ExportPreviewCard(data: data),
+                _ExportPreviewCard(data: data, readableRange: readableRange),
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   key: const Key('export_excel_share_button'),
@@ -197,7 +207,7 @@ class ExportScreen extends ConsumerWidget {
                       : () async {
                           final feedback = await ref
                               .read(exportControllerProvider.notifier)
-                              .exportAndShare(data);
+                              .exportAndShare(data, labels: labels);
                           if (context.mounted) {
                             await _handleActionFeedback(context, ref, feedback);
                           }
@@ -211,8 +221,8 @@ class ExportScreen extends ConsumerWidget {
                       : const Icon(Icons.table_view),
                   label: Text(
                     isBusy
-                        ? 'Generating Workbook...'
-                        : 'Export & Share Excel (.xlsx)',
+                        ? l10n.exportGeneratingButton
+                        : l10n.exportExcelShareButton,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -226,7 +236,7 @@ class ExportScreen extends ConsumerWidget {
                             : () async {
                                 final feedback = await ref
                                     .read(exportControllerProvider.notifier)
-                                    .shareTextRecap(data);
+                                    .shareTextRecap(data, labels: labels);
                                 if (context.mounted) {
                                   await _handleActionFeedback(
                                     context,
@@ -236,7 +246,7 @@ class ExportScreen extends ConsumerWidget {
                                 }
                               },
                         icon: const Icon(Icons.share),
-                        label: const Text('Share Text Recap'),
+                        label: Text(l10n.exportShareTextButton),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -247,14 +257,14 @@ class ExportScreen extends ConsumerWidget {
                             ? null
                             : () => _copyRecap(context, data),
                         icon: const Icon(Icons.copy),
-                        label: const Text('Copy Recap'),
+                        label: Text(l10n.exportCopyRecapButton),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  'Recent Exports',
+                  l10n.exportRecentTitle,
                   style: Theme.of(context).textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
@@ -267,7 +277,7 @@ class ExportScreen extends ConsumerWidget {
                   error: (Object error, StackTrace stackTrace) => Card.outlined(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Text('Could not read saved exports: $error'),
+                      child: Text(l10n.exportRecentLoadError('$error')),
                     ),
                   ),
                   data: (List<SavedExportFile> files) {
@@ -276,7 +286,7 @@ class ExportScreen extends ConsumerWidget {
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Text(
-                            'No exported .xlsx files saved yet.',
+                            l10n.exportRecentEmpty,
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(color: colorScheme.onSurfaceVariant),
                           ),
@@ -292,7 +302,7 @@ class ExportScreen extends ConsumerWidget {
                               : () async {
                                   final feedback = await ref
                                       .read(exportControllerProvider.notifier)
-                                      .reshareSavedFile(file);
+                                      .reshareSavedFile(file, labels: labels);
                                   if (context.mounted) {
                                     await _handleActionFeedback(
                                       context,
@@ -320,9 +330,10 @@ class ExportScreen extends ConsumerWidget {
 }
 
 class _ExportPreviewCard extends StatelessWidget {
-  const _ExportPreviewCard({required this.data});
+  const _ExportPreviewCard({required this.data, required this.readableRange});
 
   final ExportReportData data;
+  final String readableRange;
 
   String _money(int minor) {
     return CurrencyFormatter.formatAmount(
@@ -334,12 +345,14 @@ class _ExportPreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final brightness = Theme.of(context).brightness;
     final metrics = data.metrics;
     final profile = data.profile;
     final colorScheme = Theme.of(context).colorScheme;
     final netColor = metrics.netProfitMinor >= 0
-        ? AppTheme.profitPositive
-        : AppTheme.profitNegative;
+        ? AppTheme.profitPositiveColor(brightness)
+        : AppTheme.profitNegativeColor(brightness);
     final nonFuelCount = data.expenses.length - data.fuelLogs.length;
 
     return Card(
@@ -349,7 +362,11 @@ class _ExportPreviewCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              '${data.shifts.length} Shifts · ${data.fuelLogs.length} Fuel Logs · $nonFuelCount Expenses',
+              l10n.exportPreviewCounts(
+                data.shifts.length,
+                data.fuelLogs.length,
+                nonFuelCount,
+              ),
               key: const Key('export_preview_counts'),
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: colorScheme.primary,
@@ -366,7 +383,7 @@ class _ExportPreviewCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  'No shifts or expenses found for ${data.dateRange.formatReadable()}. Choose another date range or log records first.',
+                  l10n.exportEmptyPeriod(readableRange),
                   style: Theme.of(context).textTheme.bodyMedium
                       ?.copyWith(color: colorScheme.onSurfaceVariant),
                 ),
@@ -376,13 +393,13 @@ class _ExportPreviewCard extends StatelessWidget {
                 children: <Widget>[
                   Expanded(
                     child: _PreviewStat(
-                      label: 'Gross Revenue',
+                      label: l10n.dashboardGrossRevenue,
                       value: _money(metrics.totalGrossRevenueMinor),
                     ),
                   ),
                   Expanded(
                     child: _PreviewStat(
-                      label: 'Total Expenses',
+                      label: l10n.dashboardTotalExpenses,
                       value: _money(metrics.totalExpensesMinor),
                     ),
                   ),
@@ -390,7 +407,7 @@ class _ExportPreviewCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               _PreviewStat(
-                label: 'Net Profit',
+                label: l10n.dashboardNetProfit,
                 value: _money(metrics.netProfitMinor),
                 valueColor: netColor,
                 large: true,
@@ -400,13 +417,13 @@ class _ExportPreviewCard extends StatelessWidget {
                 children: <Widget>[
                   Expanded(
                     child: _PreviewStat(
-                      label: '${profile.ownerName} Share',
+                      label: l10n.exportPartyShareLabel(profile.ownerName),
                       value: _money(metrics.ownerShareMinor),
                     ),
                   ),
                   Expanded(
                     child: _PreviewStat(
-                      label: '${profile.driverName} Share',
+                      label: l10n.exportPartyShareLabel(profile.driverName),
                       value: _money(metrics.driverShareMinor),
                     ),
                   ),
@@ -472,6 +489,7 @@ class _SavedExportTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
     final dateText =
         '${DateHelpers.formatIsoDate(file.modifiedAt)} ${DateHelpers.formatTime24(file.modifiedAt)}';
@@ -509,12 +527,12 @@ class _SavedExportTile extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Share Report',
+              tooltip: l10n.exportShareReportTooltip,
               onPressed: onReshare,
               icon: const Icon(Icons.share_outlined),
             ),
             IconButton(
-              tooltip: 'Delete Report',
+              tooltip: l10n.exportDeleteReportTooltip,
               onPressed: onDelete,
               icon: Icon(
                 Icons.delete_outline,

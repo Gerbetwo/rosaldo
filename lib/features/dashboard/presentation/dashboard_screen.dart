@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_helpers.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../l10n/l10n_extensions.dart';
 import '../../expenses/presentation/widgets/quick_expense_sheet.dart';
 import '../../expenses/presentation/widgets/quick_fuel_sheet.dart';
 import '../../settings/domain/vehicle_profile.dart';
@@ -19,20 +21,21 @@ class DashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final snapshotAsync = ref.watch(dashboardMetricsProvider);
     final selectedPeriod = ref.watch(dashboardPeriodProvider);
 
     return snapshotAsync.when(
       loading: () => Scaffold(
-        appBar: AppBar(title: const Text('RodaSaldo')),
+        appBar: AppBar(title: Text(l10n.appTitle)),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (Object error, StackTrace stackTrace) => Scaffold(
-        appBar: AppBar(title: const Text('RodaSaldo')),
+        appBar: AppBar(title: Text(l10n.appTitle)),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text('Error loading dashboard: $error'),
+            child: Text(l10n.dashboardLoadError('$error')),
           ),
         ),
       ),
@@ -51,7 +54,7 @@ class DashboardScreen extends ConsumerWidget {
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const Text('RodaSaldo'),
+                Text(l10n.appTitle),
                 Text(
                   subtitleParts.join(' · '),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -72,7 +75,7 @@ class DashboardScreen extends ConsumerWidget {
                   ) {
                     return ButtonSegment<DashboardPeriod>(
                       value: period,
-                      label: Text(period.label),
+                      label: Text(period.localizedLabel(l10n)),
                     );
                   }).toList(),
                   selected: <DashboardPeriod>{selectedPeriod},
@@ -106,7 +109,7 @@ class DashboardScreen extends ConsumerWidget {
                           );
                         },
                         icon: const Icon(Icons.local_gas_station),
-                        label: const Text('+ Log Fuel'),
+                        label: Text(l10n.dashboardQuickFuel),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -123,7 +126,7 @@ class DashboardScreen extends ConsumerWidget {
                           );
                         },
                         icon: const Icon(Icons.receipt_long),
-                        label: const Text('+ Log Expense'),
+                        label: Text(l10n.dashboardQuickExpense),
                       ),
                     ),
                   ],
@@ -139,7 +142,9 @@ class DashboardScreen extends ConsumerWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(
-                        'No shifts or expenses logged for ${selectedPeriod.label.toLowerCase()} yet. Start a shift or log a fuel refill above.',
+                        l10n.dashboardEmptyPeriod(
+                          selectedPeriod.localizedLabel(l10n).toLowerCase(),
+                        ),
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -170,6 +175,7 @@ class _ActiveShiftBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final shift = activeShift;
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -188,7 +194,7 @@ class _ActiveShiftBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'Shift Active · ${shift.platform}',
+                      l10n.dashboardShiftActive(shift.platform),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: colorScheme.onPrimaryContainer,
                         fontWeight: FontWeight.bold,
@@ -196,7 +202,11 @@ class _ActiveShiftBanner extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Started ${DateHelpers.formatTime24(shift.startedAt)} · ${DateHelpers.formatDuration(elapsed)} · ${shift.startOdometerKm} km',
+                      l10n.dashboardShiftStartedDetails(
+                        DateHelpers.formatTime24(shift.startedAt),
+                        DateHelpers.formatDuration(elapsed),
+                        shift.startOdometerKm,
+                      ),
                       style: Theme.of(context).textTheme.bodyMedium
                           ?.copyWith(color: colorScheme.onPrimaryContainer),
                     ),
@@ -213,7 +223,7 @@ class _ActiveShiftBanner extends StatelessWidget {
                     activeShift: shift,
                   );
                 },
-                child: const Text('End Shift'),
+                child: Text(l10n.dashboardEndShift),
               ),
             ],
           ),
@@ -231,13 +241,13 @@ class _ActiveShiftBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    'Ready to Drive',
+                    l10n.dashboardReadyToDrive,
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Odometer: ${profile.currentOdometerKm} km',
+                    l10n.dashboardOdometerReading(profile.currentOdometerKm),
                     style: Theme.of(context).textTheme.bodyMedium
                         ?.copyWith(color: colorScheme.onSurfaceVariant),
                   ),
@@ -254,7 +264,7 @@ class _ActiveShiftBanner extends StatelessWidget {
                         startInCompletedMode: true,
                       );
                     },
-                    child: const Text('Log Past Shift'),
+                    child: Text(l10n.dashboardLogPastShift),
                   ),
                 ],
               ),
@@ -265,7 +275,7 @@ class _ActiveShiftBanner extends StatelessWidget {
               onPressed: () {
                 showShiftLogSheet(context: context, profile: profile);
               },
-              child: const Text('Start Shift'),
+              child: Text(l10n.dashboardStartShift),
             ),
           ],
         ),
@@ -288,23 +298,27 @@ class _ProfitHeroCard extends StatelessWidget {
     );
   }
 
-  String _splitRuleLabel() {
+  String _splitRuleLabel(AppLocalizations l10n) {
+    final pct = profile.ownerSharePercent.toStringAsFixed(
+      profile.ownerShareBps % 100 == 0 ? 0 : 1,
+    );
     return switch (profile.splitMode) {
-      SplitMode.percentageNet =>
-        '${profile.ownerSharePercent.toStringAsFixed(profile.ownerShareBps % 100 == 0 ? 0 : 1)}% Net',
-      SplitMode.percentageGross =>
-        '${profile.ownerSharePercent.toStringAsFixed(profile.ownerShareBps % 100 == 0 ? 0 : 1)}% Gross',
-      SplitMode.fixedDailyQuota =>
-        'Quota ${_formatMoney(profile.fixedDailyQuotaMinor)}/shift',
+      SplitMode.percentageNet => l10n.splitRuleNetPercent(pct),
+      SplitMode.percentageGross => l10n.splitRuleGrossPercent(pct),
+      SplitMode.fixedDailyQuota => l10n.splitRuleQuotaShift(
+        _formatMoney(profile.fixedDailyQuotaMinor),
+      ),
     };
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final brightness = Theme.of(context).brightness;
     final isPositive = metrics.netProfitMinor >= 0;
     final netColor = isPositive
-        ? AppTheme.profitPositive
-        : AppTheme.profitNegative;
+        ? AppTheme.profitPositiveColor(brightness)
+        : AppTheme.profitNegativeColor(brightness);
     final colorScheme = Theme.of(context).colorScheme;
 
     return Card(
@@ -317,14 +331,16 @@ class _ProfitHeroCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
                 Text(
-                  'Net Profit',
+                  l10n.dashboardNetProfit,
                   style: Theme.of(context).textTheme.titleMedium
                       ?.copyWith(color: colorScheme.onSurfaceVariant),
                 ),
                 if (metrics.profitMarginPercent != null)
                   Chip(
                     label: Text(
-                      '${metrics.profitMarginPercent!.toStringAsFixed(1)}% margin',
+                      l10n.dashboardMarginBadge(
+                        metrics.profitMarginPercent!.toStringAsFixed(1),
+                      ),
                     ),
                     visualDensity: VisualDensity.compact,
                   ),
@@ -342,13 +358,13 @@ class _ProfitHeroCard extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: _SummaryMetricTile(
-                    label: 'Gross Revenue',
+                    label: l10n.dashboardGrossRevenue,
                     value: _formatMoney(metrics.totalGrossRevenueMinor),
                   ),
                 ),
                 Expanded(
                   child: _SummaryMetricTile(
-                    label: 'Total Expenses',
+                    label: l10n.dashboardTotalExpenses,
                     value: _formatMoney(metrics.totalExpensesMinor),
                   ),
                 ),
@@ -359,11 +375,11 @@ class _ProfitHeroCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
                 Text(
-                  'Settlement Breakdown',
+                  l10n.dashboardSettlementBreakdown,
                   style: Theme.of(context).textTheme.labelLarge,
                 ),
                 Text(
-                  _splitRuleLabel(),
+                  _splitRuleLabel(l10n),
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     color: colorScheme.primary,
                     fontWeight: FontWeight.w600,
@@ -430,6 +446,7 @@ class _SecondaryKpiGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final unit = profile.fuelUnit.sqlValue;
     final netPerKmValue = metrics.netProfitPerKm != null
         ? '${CurrencyFormatter.formatPresentationRate(metrics.netProfitPerKm!, currencyCode: profile.currencyCode, symbol: profile.currencySymbol)}/km'
@@ -449,7 +466,7 @@ class _SecondaryKpiGrid extends StatelessWidget {
           children: <Widget>[
             Expanded(
               child: _CompactKpiCard(
-                label: 'Distance',
+                label: l10n.dashboardDistance,
                 value: '${metrics.totalDistanceKm} km',
                 icon: Icons.route,
               ),
@@ -457,7 +474,7 @@ class _SecondaryKpiGrid extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: _CompactKpiCard(
-                label: 'Net / km',
+                label: l10n.dashboardNetPerKm,
                 value: netPerKmValue,
                 icon: Icons.trending_up,
               ),
@@ -469,7 +486,7 @@ class _SecondaryKpiGrid extends StatelessWidget {
           children: <Widget>[
             Expanded(
               child: _CompactKpiCard(
-                label: 'Fuel Cost',
+                label: l10n.dashboardFuelCost,
                 value: fuelCostValue,
                 icon: Icons.local_gas_station,
               ),
@@ -477,7 +494,7 @@ class _SecondaryKpiGrid extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: _CompactKpiCard(
-                label: 'Avg km / $unit',
+                label: l10n.dashboardAvgKmPerUnit(unit),
                 value: efficiencyValue,
                 icon: Icons.speed,
               ),

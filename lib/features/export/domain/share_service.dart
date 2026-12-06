@@ -19,6 +19,13 @@ abstract interface class ShareService {
     required String text,
   });
 
+  /// Opens the native share sheet with a `.json` backup file at [filePath].
+  Future<ShareExecutionResult> shareBackupFile({
+    required String filePath,
+    required String subject,
+    required String text,
+  });
+
   /// Opens the native share sheet with a plain-text settlement recap.
   Future<ShareExecutionResult> shareText({
     required String subject,

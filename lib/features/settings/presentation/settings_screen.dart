@@ -3,12 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/date_helpers.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../l10n/l10n_extensions.dart';
+import '../../expenses/presentation/providers/expenses_providers.dart';
+import '../../export/domain/share_service.dart';
+import '../../shifts/presentation/providers/shifts_providers.dart';
+import '../domain/app_preferences.dart';
+import '../domain/backup_codec.dart';
 import '../domain/vehicle_profile.dart';
+import 'providers/backup_providers.dart';
 import 'providers/settings_providers.dart';
 
-/// Vehicle profile, currency/unit configuration, and settlement split settings.
+/// Vehicle profile, appearance/language, settlement rules, and offline backup settings.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
+
+  /// Matches `version: 1.0.0+1` in `pubspec.yaml`.
+  static const String appVersion = '1.0.0';
+  static const String appBuildNumber = '1';
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -114,6 +127,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       return;
     }
 
+    final l10n = context.l10n;
     final code = _currencyCodeController.text.trim().toUpperCase();
     final odometer = int.tryParse(_odometerController.text.trim()) ?? 0;
     final ownerBps = _splitMode == SplitMode.fixedDailyQuota
@@ -152,30 +166,225 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
     if (ok) {
       _loadedProfile = null;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Vehicle settings saved.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.settingsSavedSnackbar)));
     } else {
       final error = ref.read(settingsControllerProvider).error;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Could not save settings: ${error ?? 'Invalid input'}'),
+          content: Text(
+            l10n.settingsSaveErrorSnackbar(
+              '${error ?? l10n.commonInvalidInput}',
+            ),
+          ),
         ),
       );
     }
   }
 
+  Future<void> _handleCreateBackup() async {
+    final l10n = context.l10n;
+    final outcome = await ref
+        .read(backupControllerProvider.notifier)
+        .createAndShareBackup(
+          shareSubject: 'RodaSaldo Backup',
+          shareText: l10n.settingsDataBackupSection,
+        );
+    if (!mounted) {
+      return;
+    }
+    if (outcome == null) {
+      final error = ref.read(backupControllerProvider).error;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.settingsBackupFailed('${error ?? l10n.commonInvalidInput}'),
+          ),
+        ),
+      );
+      return;
+    }
+
+    switch (outcome.shareOutcome) {
+      case ShareOutcome.shared:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.settingsBackupCreatedShared(outcome.savedFile.fileName),
+            ),
+          ),
+        );
+      case ShareOutcome.dismissed:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.settingsBackupCreatedSaved(outcome.savedFile.fileName),
+            ),
+          ),
+        );
+      case ShareOutcome.fallbackSavedOnly:
+        await Clipboard.setData(ClipboardData(text: outcome.savedFile.path));
+        if (!mounted) {
+          return;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.settingsBackupSavedAt(outcome.savedFile.path)),
+          ),
+        );
+    }
+  }
+
+  Future<void> _handleRestoreBackup() async {
+    final l10n = context.l10n;
+    final BackupBundle? bundle;
+    try {
+      bundle = await ref
+          .read(backupControllerProvider.notifier)
+          .pickAndValidateBackup();
+    } on BackupFormatException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.settingsRestoreFailed(_localizeBackupError(error, l10n)),
+          ),
+        ),
+      );
+      return;
+    } on Exception catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.settingsRestoreFailed('$error'))),
+      );
+      return;
+    }
+
+    if (bundle == null || !mounted) {
+      return;
+    }
+
+    final exportedLabel =
+        '${DateHelpers.formatIsoDate(bundle.exportedAt)} ${DateHelpers.formatTime24(bundle.exportedAt)}';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: Text(l10n.settingsRestorePreviewTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(l10n.settingsRestorePreviewDate(exportedLabel)),
+              const SizedBox(height: 4),
+              Text(
+                l10n.settingsRestorePreviewVehicle(bundle!.primaryVehicleLabel),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.settingsRestorePreviewCounts(
+                  bundle.shifts.length,
+                  bundle.expenses.length,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                l10n.settingsRestorePreviewWarning,
+                style: TextStyle(
+                  color: Theme.of(dialogContext).colorScheme.error,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              key: const Key('settings_confirm_restore_button'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.settingsRestoreConfirmButton),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    final ok = await ref
+        .read(backupControllerProvider.notifier)
+        .restoreBackup(bundle);
+    if (!mounted) {
+      return;
+    }
+    if (ok) {
+      _loadedProfile = null;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.settingsRestoreSuccess(
+              bundle.shifts.length,
+              bundle.expenses.length,
+            ),
+          ),
+        ),
+      );
+    } else {
+      final error = ref.read(backupControllerProvider).error;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.settingsRestoreFailed('$error'))),
+      );
+    }
+  }
+
+  String _localizeBackupError(
+    BackupFormatException error,
+    AppLocalizations l10n,
+  ) {
+    return switch (error.code) {
+      BackupValidationErrorCode.invalidJson => l10n.backupErrorInvalidJson,
+      BackupValidationErrorCode.unsupportedFormatVersion =>
+        l10n.backupErrorUnsupportedVersion,
+      BackupValidationErrorCode.wrongAppId => l10n.backupErrorWrongAppId,
+      BackupValidationErrorCode.brokenForeignKey => l10n.backupErrorBrokenLinks,
+      BackupValidationErrorCode.missingField ||
+      BackupValidationErrorCode.invalidFieldType ||
+      BackupValidationErrorCode.emptyVehicleProfiles ||
+      BackupValidationErrorCode.negativeAmount ||
+      BackupValidationErrorCode.nonPositiveExpenseAmount ||
+      BackupValidationErrorCode.invalidOdometer ||
+      BackupValidationErrorCode.invalidTimestamp ||
+      BackupValidationErrorCode.duplicateId => l10n.backupErrorCorruptData,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final profileAsync = ref.watch(vehicleProfileProvider);
     final saveState = ref.watch(settingsControllerProvider);
+    final prefs =
+        ref.watch(appPreferencesProvider).value ??
+        AppPreferencesData.defaults();
+    final backupState = ref.watch(backupControllerProvider);
+    final shiftsCount = ref.watch(shiftsStreamProvider).value?.length ?? 0;
+    final expensesCount = ref.watch(expensesStreamProvider).value?.length ?? 0;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: profileAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace stackTrace) =>
-            Center(child: Text('Error loading settings: $error')),
+            Center(child: Text(l10n.settingsLoadError('$error'))),
         data: (VehicleProfile profile) {
           _populateFromProfile(profile);
           final code = _currencyCodeController.text.trim().isEmpty
@@ -185,6 +394,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               _tryParsePercentToBps(_ownerSharePercentController.text) ??
               profile.ownerShareBps;
           final driverPercent = (10000 - parsedBps) / 100.0;
+          final lastBackupText = prefs.lastBackupAt != null
+              ? '${DateHelpers.formatIsoDate(prefs.lastBackupAt!)} ${DateHelpers.formatTime24(prefs.lastBackupAt!)}'
+              : l10n.settingsLastBackupNever;
 
           return Form(
             key: _formKey,
@@ -192,20 +404,77 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: <Widget>[
                 Text(
-                  'Vehicle Profile',
+                  l10n.settingsAppPreferencesSection,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.settingsThemeLabel,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                const SizedBox(height: 8),
+                SegmentedButton<AppThemePreference>(
+                  key: const Key('settings_theme_segmented'),
+                  showSelectedIcon: false,
+                  segments: AppThemePreference.values.map((
+                    AppThemePreference mode,
+                  ) {
+                    return ButtonSegment<AppThemePreference>(
+                      value: mode,
+                      label: Text(mode.localizedLabel(l10n)),
+                    );
+                  }).toList(),
+                  selected: <AppThemePreference>{prefs.themeMode},
+                  onSelectionChanged: (Set<AppThemePreference> next) {
+                    if (next.isNotEmpty) {
+                      ref
+                          .read(preferencesControllerProvider.notifier)
+                          .setThemeMode(next.first);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.settingsLanguageLabel,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                const SizedBox(height: 8),
+                SegmentedButton<AppLocalePreference>(
+                  key: const Key('settings_locale_segmented'),
+                  showSelectedIcon: false,
+                  segments: AppLocalePreference.values.map((
+                    AppLocalePreference loc,
+                  ) {
+                    return ButtonSegment<AppLocalePreference>(
+                      value: loc,
+                      label: Text(loc.localizedLabel(l10n)),
+                    );
+                  }).toList(),
+                  selected: <AppLocalePreference>{prefs.localeCode},
+                  onSelectionChanged: (Set<AppLocalePreference> next) {
+                    if (next.isNotEmpty) {
+                      ref
+                          .read(preferencesControllerProvider.notifier)
+                          .setLocaleCode(next.first);
+                    }
+                  },
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  l10n.settingsVehicleSection,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   key: const Key('settings_vehicle_name_field'),
                   controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Vehicle Name',
-                    hintText: 'e.g., Chevrolet Spark GT',
+                  decoration: InputDecoration(
+                    labelText: l10n.settingsVehicleNameLabel,
+                    hintText: l10n.settingsVehicleNameHint,
                   ),
                   validator: (String? value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Vehicle name is required';
+                      return l10n.settingsVehicleNameError;
                     }
                     return null;
                   },
@@ -218,8 +487,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         key: const Key('settings_plate_field'),
                         controller: _plateController,
                         textCapitalization: TextCapitalization.characters,
-                        decoration: const InputDecoration(
-                          labelText: 'License Plate (optional)',
+                        decoration: InputDecoration(
+                          labelText: l10n.settingsPlateLabel,
                         ),
                       ),
                     ),
@@ -232,14 +501,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         inputFormatters: <TextInputFormatter>[
                           FilteringTextInputFormatter.digitsOnly,
                         ],
-                        decoration: const InputDecoration(
-                          labelText: 'Current Odometer',
+                        decoration: InputDecoration(
+                          labelText: l10n.settingsOdometerLabel,
                           suffixText: 'km',
                         ),
                         validator: (String? value) {
                           final parsed = int.tryParse(value?.trim() ?? '');
                           if (parsed == null || parsed < 0) {
-                            return 'Enter >= 0';
+                            return l10n.settingsOdometerError;
                           }
                           return null;
                         },
@@ -253,8 +522,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     Expanded(
                       child: TextFormField(
                         controller: _driverNameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Driver Name',
+                        decoration: InputDecoration(
+                          labelText: l10n.settingsDriverNameLabel,
                         ),
                       ),
                     ),
@@ -262,8 +531,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     Expanded(
                       child: TextFormField(
                         controller: _ownerNameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Owner Name',
+                        decoration: InputDecoration(
+                          labelText: l10n.settingsOwnerNameLabel,
                         ),
                       ),
                     ),
@@ -271,7 +540,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  'Currency & Units',
+                  l10n.settingsCurrencyUnitsSection,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
@@ -281,13 +550,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       child: TextFormField(
                         controller: _currencyCodeController,
                         textCapitalization: TextCapitalization.characters,
-                        decoration: const InputDecoration(
-                          labelText: 'Currency Code',
-                          hintText: 'COP, USD',
+                        decoration: InputDecoration(
+                          labelText: l10n.settingsCurrencyCodeLabel,
+                          hintText: l10n.settingsCurrencyCodeHint,
                         ),
                         validator: (String? value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Required';
+                            return l10n.commonRequired;
                           }
                           return null;
                         },
@@ -297,13 +566,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     Expanded(
                       child: TextFormField(
                         controller: _currencySymbolController,
-                        decoration: const InputDecoration(
-                          labelText: 'Symbol',
+                        decoration: InputDecoration(
+                          labelText: l10n.settingsCurrencySymbolLabel,
                           hintText: r'$',
                         ),
                         validator: (String? value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Required';
+                            return l10n.commonRequired;
                           }
                           return null;
                         },
@@ -313,7 +582,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Fuel Unit',
+                  l10n.settingsFuelUnitLabel,
                   style: Theme.of(context).textTheme.labelLarge,
                 ),
                 const SizedBox(height: 8),
@@ -321,7 +590,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   segments: FuelUnit.values.map((FuelUnit unit) {
                     return ButtonSegment<FuelUnit>(
                       value: unit,
-                      label: Text('${unit.label} (${unit.sqlValue})'),
+                      label: Text(
+                        '${unit.localizedLabel(l10n)} (${unit.sqlValue})',
+                      ),
                     );
                   }).toList(),
                   selected: <FuelUnit>{_fuelUnit},
@@ -333,26 +604,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  'Settlement Split Rule',
+                  l10n.settingsSplitSection,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
                 SegmentedButton<SplitMode>(
                   showSelectedIcon: false,
-                  segments: const <ButtonSegment<SplitMode>>[
-                    ButtonSegment<SplitMode>(
-                      value: SplitMode.percentageNet,
-                      label: Text('% Net'),
-                    ),
-                    ButtonSegment<SplitMode>(
-                      value: SplitMode.percentageGross,
-                      label: Text('% Gross'),
-                    ),
-                    ButtonSegment<SplitMode>(
-                      value: SplitMode.fixedDailyQuota,
-                      label: Text('Quota'),
-                    ),
-                  ],
+                  segments: SplitMode.values.map((SplitMode mode) {
+                    return ButtonSegment<SplitMode>(
+                      value: mode,
+                      label: Text(mode.localizedShortLabel(l10n)),
+                    );
+                  }).toList(),
                   selected: <SplitMode>{_splitMode},
                   onSelectionChanged: (Set<SplitMode> next) {
                     if (next.isNotEmpty) {
@@ -369,7 +632,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       decimal: CurrencyFormatter.decimalDigitsFor(code) > 0,
                     ),
                     decoration: InputDecoration(
-                      labelText: 'Fixed Daily Quota per Active Shift',
+                      labelText: l10n.settingsQuotaLabel,
                       prefixText: '${_currencySymbolController.text.trim()} ',
                     ),
                     validator: (String? value) {
@@ -378,7 +641,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         currencyCode: code,
                       );
                       if (parsed == null || parsed < 0) {
-                        return 'Enter valid quota >= 0';
+                        return l10n.settingsQuotaError;
                       }
                       return null;
                     },
@@ -394,21 +657,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                     ],
                     decoration: InputDecoration(
-                      labelText: 'Owner Share (%)',
+                      labelText: l10n.settingsOwnerShareLabel,
                       suffixText: '%',
-                      helperText:
-                          'Driver share: ${driverPercent.toStringAsFixed(parsedBps % 100 == 0 ? 0 : 1)}%',
+                      helperText: l10n.settingsDriverShareHelper(
+                        driverPercent.toStringAsFixed(
+                          parsedBps % 100 == 0 ? 0 : 1,
+                        ),
+                      ),
                     ),
                     onChanged: (_) => setState(() {}),
                     validator: (String? value) {
                       final bps = _tryParsePercentToBps(value ?? '');
                       if (bps == null) {
-                        return 'Enter percentage between 0 and 100';
+                        return l10n.settingsPercentRangeError;
                       }
                       return null;
                     },
                   ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 FilledButton(
                   key: const Key('settings_save_button'),
                   onPressed: saveState.isLoading ? null : () => _save(profile),
@@ -418,7 +684,88 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Save Settings'),
+                      : Text(l10n.settingsSaveButton),
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  l10n.settingsDataBackupSection,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 12),
+                Card.outlined(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: <Widget>[
+                            Text(
+                              l10n.settingsLastBackupLabel,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                            Text(
+                              lastBackupText,
+                              key: const Key('settings_last_backup_text'),
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          l10n.settingsLocalRecordsSummary(
+                            shiftsCount,
+                            expensesCount,
+                          ),
+                          key: const Key('settings_local_counts_text'),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton.tonalIcon(
+                          key: const Key('settings_create_backup_button'),
+                          onPressed: backupState.isLoading
+                              ? null
+                              : _handleCreateBackup,
+                          icon: const Icon(Icons.backup_outlined),
+                          label: Text(l10n.settingsCreateBackupButton),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          key: const Key('settings_restore_backup_button'),
+                          onPressed: backupState.isLoading
+                              ? null
+                              : _handleRestoreBackup,
+                          icon: const Icon(Icons.restore),
+                          label: Text(l10n.settingsRestoreBackupButton),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Center(
+                  child: Text(
+                    l10n.settingsAppVersion(
+                      SettingsScreen.appVersion,
+                      SettingsScreen.appBuildNumber,
+                    ),
+                    key: const Key('settings_app_version_text'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
               ],
             ),

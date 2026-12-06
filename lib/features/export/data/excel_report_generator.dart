@@ -5,6 +5,7 @@ import 'package:excel/excel.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../settings/domain/vehicle_profile.dart';
+import '../domain/export_labels.dart';
 import '../domain/export_report_data.dart';
 
 /// Pure-Dart 4-sheet `.xlsx` workbook generator with numeric cell fidelity.
@@ -45,21 +46,24 @@ abstract final class ExcelReportGenerator {
   static final CellStyle _labelBoldStyle = CellStyle(bold: true);
 
   /// Generates a complete `.xlsx` binary workbook from [data].
-  static Uint8List generate(ExportReportData data) {
+  static Uint8List generate(
+    ExportReportData data, {
+    ExportReportLabels labels = const ExportReportLabels.english(),
+  }) {
     final excel = Excel.createExcel();
 
-    final summarySheet = excel[summarySheetName];
-    final shiftsSheet = excel[shiftsSheetName];
-    final fuelLogSheet = excel[fuelLogSheetName];
-    final allExpensesSheet = excel[allExpensesSheetName];
+    final summarySheet = excel[labels.sheetSummary];
+    final shiftsSheet = excel[labels.sheetShifts];
+    final fuelLogSheet = excel[labels.sheetFuelLog];
+    final allExpensesSheet = excel[labels.sheetAllExpenses];
 
     excel.delete('Sheet1');
-    excel.setDefaultSheet(summarySheetName);
+    excel.setDefaultSheet(labels.sheetSummary);
 
-    _buildSummarySheet(summarySheet, data);
-    _buildShiftsSheet(shiftsSheet, data);
-    _buildFuelLogSheet(fuelLogSheet, data);
-    _buildAllExpensesSheet(allExpensesSheet, data);
+    _buildSummarySheet(summarySheet, data, labels);
+    _buildShiftsSheet(shiftsSheet, data, labels);
+    _buildFuelLogSheet(fuelLogSheet, data, labels);
+    _buildAllExpensesSheet(allExpensesSheet, data, labels);
 
     final encoded = excel.encode();
     if (encoded == null) {
@@ -68,7 +72,11 @@ abstract final class ExcelReportGenerator {
     return Uint8List.fromList(encoded);
   }
 
-  static void _buildSummarySheet(Sheet sheet, ExportReportData data) {
+  static void _buildSummarySheet(
+    Sheet sheet,
+    ExportReportData data,
+    ExportReportLabels labels,
+  ) {
     final profile = data.profile;
     final metrics = data.metrics;
     final code = profile.currencyCode;
@@ -77,7 +85,7 @@ abstract final class ExcelReportGenerator {
 
     // Title Banner
     _writeStyledRow(sheet, row++, <CellValue?>[
-      TextCellValue('RodaSaldo — Financial & Accountability Report'),
+      TextCellValue(labels.bannerTitle),
       TextCellValue(''),
       TextCellValue(''),
       TextCellValue(''),
@@ -86,27 +94,40 @@ abstract final class ExcelReportGenerator {
 
     // Metadata block
     final splitDescription = switch (profile.splitMode) {
-      SplitMode.percentageNet =>
-        '${_formatPercent(profile.ownerShareBps)} of Net Profit',
-      SplitMode.percentageGross =>
-        '${_formatPercent(profile.ownerShareBps)} of Gross Revenue',
-      SplitMode.fixedDailyQuota =>
-        'Fixed Daily Quota (${CurrencyFormatter.formatAmount(profile.fixedDailyQuotaMinor, currencyCode: code, symbol: profile.currencySymbol)}/shift)',
+      SplitMode.percentageNet => labels.splitNetOfProfit(
+        _formatPercent(profile.ownerShareBps),
+      ),
+      SplitMode.percentageGross => labels.splitGrossOfRevenue(
+        _formatPercent(profile.ownerShareBps),
+      ),
+      SplitMode.fixedDailyQuota => labels.splitFixedDailyQuota(
+        CurrencyFormatter.formatAmount(
+          profile.fixedDailyQuotaMinor,
+          currencyCode: code,
+          symbol: profile.currencySymbol,
+        ),
+      ),
     };
 
     final metadataRows = <(String, String)>[
-      ('Vehicle', profile.name),
-      ('Plate', profile.plate ?? '—'),
-      ('Driver', profile.driverName),
-      ('Owner', profile.ownerName),
-      ('Report Period', data.dateRange.formatReadable()),
+      (labels.metaVehicle, profile.name),
+      (labels.metaPlate, profile.plate ?? '—'),
+      (labels.metaDriver, profile.driverName),
+      (labels.metaOwner, profile.ownerName),
+      (labels.metaPeriod, labels.formatDateRange(data.dateRange)),
       (
-        'Generated At',
+        labels.metaGeneratedAt,
         '${DateHelpers.formatIsoDate(data.generatedAt)} ${DateHelpers.formatTime24(data.generatedAt)}',
       ),
-      ('Currency', '${profile.currencyCode} (${profile.currencySymbol})'),
-      ('Fuel Unit', '${profile.fuelUnit.label} ($unit)'),
-      ('Split Rule', splitDescription),
+      (
+        labels.metaCurrency,
+        '${profile.currencyCode} (${profile.currencySymbol})',
+      ),
+      (
+        labels.metaFuelUnit,
+        '${labels.fuelUnitLabel(profile.fuelUnit)} ($unit)',
+      ),
+      (labels.metaSplitRule, splitDescription),
     ];
 
     for (final (String key, String value) in metadataRows) {
@@ -123,85 +144,85 @@ abstract final class ExcelReportGenerator {
 
     // Profitability & Settlement Table
     _writeStyledRow(sheet, row++, <CellValue?>[
-      TextCellValue('Profitability & Settlement'),
+      TextCellValue(labels.secProfitability),
       TextCellValue(''),
     ], defaultStyle: _sectionStyle);
     _writeStyledRow(sheet, row++, <CellValue?>[
-      TextCellValue('Metric'),
-      TextCellValue('Value'),
+      TextCellValue(labels.colMetric),
+      TextCellValue(labels.colValue),
     ], defaultStyle: _headerStyle);
 
     final pnlRows = <(String, CellValue, NumFormat?, bool)>[
       (
-        'Gross Fares',
+        labels.rowGrossFares,
         _moneyCell(data.totalGrossFaresMinor, code),
         _moneyNumFormat(code),
         false,
       ),
       (
-        'Tips',
+        labels.rowTips,
         _moneyCell(data.totalTipsMinor, code),
         _moneyNumFormat(code),
         false,
       ),
       (
-        'Total Gross Revenue',
+        labels.rowTotalGrossRevenue,
         _moneyCell(metrics.totalGrossRevenueMinor, code),
         _moneyNumFormat(code),
         true,
       ),
       (
-        'Cash Earnings',
+        labels.rowCashEarnings,
         _moneyCell(data.totalCashEarningsMinor, code),
         _moneyNumFormat(code),
         false,
       ),
       (
-        'Digital Earnings',
+        labels.rowDigitalEarnings,
         _moneyCell(data.totalDigitalEarningsMinor, code),
         _moneyNumFormat(code),
         false,
       ),
       (
-        'Fuel Cost',
+        labels.rowFuelCost,
         _moneyCell(metrics.totalFuelCostMinor, code),
         _moneyNumFormat(code),
         false,
       ),
       (
-        'Non-Fuel Expenses',
+        labels.rowNonFuelExpenses,
         _moneyCell(metrics.totalNonFuelExpensesMinor, code),
         _moneyNumFormat(code),
         false,
       ),
       (
-        'Total Expenses',
+        labels.rowTotalExpenses,
         _moneyCell(metrics.totalExpensesMinor, code),
         _moneyNumFormat(code),
         true,
       ),
       (
-        'Net Profit',
+        labels.rowNetProfit,
         _moneyCell(metrics.netProfitMinor, code),
         _moneyNumFormat(code),
         true,
       ),
       (
-        'Profit Margin (%)',
+        labels.rowProfitMargin,
         metrics.profitMarginPercent != null
             ? DoubleCellValue(_round2(metrics.profitMarginPercent!))
-            : TextCellValue('N/A'),
+            : TextCellValue(labels.notAvailable),
         metrics.profitMarginPercent != null ? NumFormat.standard_2 : null,
         false,
       ),
       (
-        'Owner Share (${profile.ownerName})',
+        labels.ownerShareLabel(profile.ownerName),
         _moneyCell(metrics.ownerShareMinor, code),
         _moneyNumFormat(code),
         true,
       ),
       (
-        'Driver Share (${profile.driverName})',
+        labels.driverShareLabel(profile.driverName),
         _moneyCell(metrics.driverShareMinor, code),
         _moneyNumFormat(code),
         true,
@@ -243,57 +264,69 @@ abstract final class ExcelReportGenerator {
 
     // Operational KPIs Table
     _writeStyledRow(sheet, row++, <CellValue?>[
-      TextCellValue('Operational KPIs'),
+      TextCellValue(labels.secOperationalKpis),
       TextCellValue(''),
     ], defaultStyle: _sectionStyle);
     _writeStyledRow(sheet, row++, <CellValue?>[
-      TextCellValue('KPI'),
-      TextCellValue('Value'),
+      TextCellValue(labels.colKpi),
+      TextCellValue(labels.colValue),
     ], defaultStyle: _headerStyle);
 
     final kpiRows = <(String, CellValue, NumFormat?)>[
       (
-        'Closed Shifts',
+        labels.rowClosedShifts,
         IntCellValue(data.closedShiftsCount),
         NumFormat.standard_1,
       ),
-      ('Open Shifts', IntCellValue(data.openShiftsCount), NumFormat.standard_1),
-      ('Total Trips', IntCellValue(data.totalTripsCount), NumFormat.standard_1),
       (
-        'Total Distance (km)',
+        labels.rowOpenShifts,
+        IntCellValue(data.openShiftsCount),
+        NumFormat.standard_1,
+      ),
+      (
+        labels.rowTotalTrips,
+        IntCellValue(data.totalTripsCount),
+        NumFormat.standard_1,
+      ),
+      (
+        labels.rowTotalDistanceKm,
         IntCellValue(metrics.totalDistanceKm),
         NumFormat.standard_3,
       ),
       (
-        'Total Hours Worked',
+        labels.rowTotalHoursWorked,
         DoubleCellValue(_round2(metrics.totalHoursWorked)),
         NumFormat.standard_2,
       ),
       (
-        'Revenue / km',
-        _rateCell(metrics.revenuePerKm, code) ?? TextCellValue('N/A'),
+        labels.rowRevenuePerKm,
+        _rateCell(metrics.revenuePerKm, code) ??
+            TextCellValue(labels.notAvailable),
         metrics.revenuePerKm != null ? NumFormat.standard_4 : null,
       ),
       (
-        'Cost / km',
-        _rateCell(metrics.costPerKm, code) ?? TextCellValue('N/A'),
+        labels.rowCostPerKm,
+        _rateCell(metrics.costPerKm, code) ??
+            TextCellValue(labels.notAvailable),
         metrics.costPerKm != null ? NumFormat.standard_4 : null,
       ),
       (
-        'Net Profit / km',
-        _rateCell(metrics.netProfitPerKm, code) ?? TextCellValue('N/A'),
+        labels.rowNetProfitPerKm,
+        _rateCell(metrics.netProfitPerKm, code) ??
+            TextCellValue(labels.notAvailable),
         metrics.netProfitPerKm != null ? NumFormat.standard_4 : null,
       ),
       (
-        'Net Profit / hr',
-        _rateCell(metrics.netProfitPerHour, code) ?? TextCellValue('N/A'),
+        labels.rowNetProfitPerHr,
+        _rateCell(metrics.netProfitPerHour, code) ??
+            TextCellValue(labels.notAvailable),
         metrics.netProfitPerHour != null ? NumFormat.standard_4 : null,
       ),
       (
-        'Avg Fuel Efficiency (km/$unit)',
+        labels.avgFuelEfficiencyLabel(unit),
         metrics.kmPerFuelUnit != null
             ? DoubleCellValue(_round2(metrics.kmPerFuelUnit!))
-            : TextCellValue('N/A'),
+            : TextCellValue(labels.notAvailable),
         metrics.kmPerFuelUnit != null ? NumFormat.standard_2 : null,
       ),
     ];
@@ -318,21 +351,21 @@ abstract final class ExcelReportGenerator {
 
     // Expenses by Category Table
     _writeStyledRow(sheet, row++, <CellValue?>[
-      TextCellValue('Expenses by Category'),
+      TextCellValue(labels.secExpensesByCategory),
       TextCellValue(''),
       TextCellValue(''),
       TextCellValue(''),
     ], defaultStyle: _sectionStyle);
     _writeStyledRow(sheet, row++, <CellValue?>[
-      TextCellValue('Category'),
-      TextCellValue('Entries Count'),
-      TextCellValue('Total Amount'),
-      TextCellValue('% of Total Expenses'),
+      TextCellValue(labels.colCategory),
+      TextCellValue(labels.colEntriesCount),
+      TextCellValue(labels.colTotalAmount),
+      TextCellValue(labels.colPercentTotal),
     ], defaultStyle: _headerStyle);
 
     if (data.categoryBreakdown.isEmpty) {
       _writeStyledRow(sheet, row++, <CellValue?>[
-        TextCellValue('No expenses recorded in selected period'),
+        TextCellValue(labels.emptyExpenses),
       ]);
     } else {
       for (final item in data.categoryBreakdown) {
@@ -340,7 +373,7 @@ abstract final class ExcelReportGenerator {
           sheet,
           row++,
           <CellValue?>[
-            TextCellValue(item.category.label),
+            TextCellValue(labels.categoryLabel(item.category)),
             IntCellValue(item.count),
             _moneyCell(item.totalAmountMinor, code),
             DoubleCellValue(_round2(item.percentOfTotalExpenses)),
@@ -364,14 +397,14 @@ abstract final class ExcelReportGenerator {
 
     // Expenses by Payer (Paid By) Table
     _writeStyledRow(sheet, row++, <CellValue?>[
-      TextCellValue('Expenses by Payer (Paid By)'),
+      TextCellValue(labels.secExpensesByPayer),
       TextCellValue(''),
       TextCellValue(''),
     ], defaultStyle: _sectionStyle);
     _writeStyledRow(sheet, row++, <CellValue?>[
-      TextCellValue('Paid By'),
-      TextCellValue('Entries Count'),
-      TextCellValue('Total Amount'),
+      TextCellValue(labels.colPaidBy),
+      TextCellValue(labels.colEntriesCount),
+      TextCellValue(labels.colTotalAmount),
     ], defaultStyle: _headerStyle);
 
     for (final paid in data.paidByBreakdown) {
@@ -379,7 +412,7 @@ abstract final class ExcelReportGenerator {
         sheet,
         row++,
         <CellValue?>[
-          TextCellValue(paid.paidBy.label),
+          TextCellValue(labels.paidByLabel(paid.paidBy)),
           IntCellValue(paid.count),
           _moneyCell(paid.totalAmountMinor, code),
         ],
@@ -402,29 +435,33 @@ abstract final class ExcelReportGenerator {
     sheet.setColumnWidth(3, 22);
   }
 
-  static void _buildShiftsSheet(Sheet sheet, ExportReportData data) {
+  static void _buildShiftsSheet(
+    Sheet sheet,
+    ExportReportData data,
+    ExportReportLabels labels,
+  ) {
     final code = data.profile.currencyCode;
     var row = 0;
 
     final headers = <String>[
-      'Date',
-      'Start Time',
-      'End Time',
-      'Duration (h)',
-      'Status',
-      'Platform',
-      'Start Odometer (km)',
-      'End Odometer (km)',
-      'Distance (km)',
-      'Trips',
-      'Gross Fares',
-      'Cash',
-      'Digital',
-      'Tips',
-      'Total Revenue',
-      'Linked Expenses',
-      'Shift Net',
-      'Notes',
+      labels.colDate,
+      labels.colStartTime,
+      labels.colEndTime,
+      labels.colDurationHours,
+      labels.colStatus,
+      labels.colPlatform,
+      labels.colStartOdometer,
+      labels.colEndOdometer,
+      labels.colDistanceKm,
+      labels.colTrips,
+      labels.colGrossFares,
+      labels.colCash,
+      labels.colDigital,
+      labels.colTips,
+      labels.colTotalRevenue,
+      labels.colLinkedExpenses,
+      labels.colShiftNet,
+      labels.colNotes,
     ];
 
     _writeStyledRow(
@@ -447,7 +484,7 @@ abstract final class ExcelReportGenerator {
 
     if (data.shifts.isEmpty) {
       _writeStyledRow(sheet, row++, <CellValue?>[
-        TextCellValue('No shifts recorded in selected period'),
+        TextCellValue(labels.emptyShifts),
       ]);
     } else {
       for (final item in data.shifts) {
@@ -475,10 +512,12 @@ abstract final class ExcelReportGenerator {
             TextCellValue(
               shift.endedAt != null
                   ? DateHelpers.formatTime24(shift.endedAt!)
-                  : 'Open',
+                  : labels.statusOpen,
             ),
             DoubleCellValue(_round2(durationHours)),
-            TextCellValue(shift.isOpen ? 'Open' : 'Closed'),
+            TextCellValue(
+              shift.isOpen ? labels.statusOpen : labels.statusClosed,
+            ),
             TextCellValue(shift.platform),
             IntCellValue(shift.startOdometerKm),
             shift.endOdometerKm != null
@@ -510,7 +549,7 @@ abstract final class ExcelReportGenerator {
       sheet,
       row,
       <CellValue?>[
-        TextCellValue('TOTAL'),
+        TextCellValue(labels.totalRow),
         null,
         null,
         DoubleCellValue(_round2(sumDurationHours)),
@@ -562,23 +601,27 @@ abstract final class ExcelReportGenerator {
     }
   }
 
-  static void _buildFuelLogSheet(Sheet sheet, ExportReportData data) {
+  static void _buildFuelLogSheet(
+    Sheet sheet,
+    ExportReportData data,
+    ExportReportLabels labels,
+  ) {
     final code = data.profile.currencyCode;
     final unit = data.profile.fuelUnit.sqlValue;
     var row = 0;
 
     final headers = <String>[
-      'Date & Time',
-      'Odometer (km)',
-      'Distance Since Prev (km)',
-      'Quantity ($unit)',
-      'Unit Price',
-      'Total Cost',
-      'Full Tank',
-      'Efficiency (km/$unit)',
-      'Paid By',
-      'Station / Vendor',
-      'Notes',
+      labels.colDateTime,
+      labels.colOdometerKm,
+      labels.colDistanceSincePrev,
+      labels.quantityColumnLabel(unit),
+      labels.colUnitPrice,
+      labels.colTotalCost,
+      labels.colFullTank,
+      labels.efficiencyColumnLabel(unit),
+      labels.colPaidBy,
+      labels.colStationVendor,
+      labels.colNotes,
     ];
 
     _writeStyledRow(
@@ -594,7 +637,7 @@ abstract final class ExcelReportGenerator {
 
     if (data.fuelLogs.isEmpty) {
       _writeStyledRow(sheet, row++, <CellValue?>[
-        TextCellValue('No fuel logs recorded in selected period'),
+        TextCellValue(labels.emptyFuel),
       ]);
     } else {
       for (final item in data.fuelLogs) {
@@ -623,11 +666,13 @@ abstract final class ExcelReportGenerator {
                 ? _moneyCell(expense.fuelUnitPriceMinor!, code)
                 : null,
             _moneyCell(expense.amountMinor, code),
-            TextCellValue(expense.isFullTank ? 'Yes' : 'No'),
+            TextCellValue(
+              expense.isFullTank ? labels.yesLabel : labels.noLabel,
+            ),
             item.kmPerFuelUnit != null
                 ? DoubleCellValue(_round2(item.kmPerFuelUnit!))
                 : null,
-            TextCellValue(expense.paidBy.label),
+            TextCellValue(labels.paidByLabel(expense.paidBy)),
             TextCellValue(expense.stationOrVendor ?? ''),
             TextCellValue(expense.notes ?? ''),
           ],
@@ -649,7 +694,7 @@ abstract final class ExcelReportGenerator {
       sheet,
       row,
       <CellValue?>[
-        TextCellValue('TOTAL / AVG'),
+        TextCellValue(labels.totalAvgRow),
         null,
         IntCellValue(sumDeltaKm),
         DoubleCellValue(sumFuelMilliUnits / 1000.0),
@@ -677,19 +722,23 @@ abstract final class ExcelReportGenerator {
     }
   }
 
-  static void _buildAllExpensesSheet(Sheet sheet, ExportReportData data) {
+  static void _buildAllExpensesSheet(
+    Sheet sheet,
+    ExportReportData data,
+    ExportReportLabels labels,
+  ) {
     final code = data.profile.currencyCode;
     var row = 0;
 
-    const headers = <String>[
-      'Date & Time',
-      'Category',
-      'Amount',
-      'Paid By',
-      'Odometer (km)',
-      'Linked Shift Date',
-      'Vendor / Station',
-      'Notes',
+    final headers = <String>[
+      labels.colDateTime,
+      labels.colCategory,
+      labels.colAmount,
+      labels.colPaidBy,
+      labels.colOdometerKm,
+      labels.colLinkedShiftDate,
+      labels.colVendorStation,
+      labels.colNotes,
     ];
 
     _writeStyledRow(
@@ -701,7 +750,7 @@ abstract final class ExcelReportGenerator {
 
     if (data.expenses.isEmpty) {
       _writeStyledRow(sheet, row++, <CellValue?>[
-        TextCellValue('No expenses recorded in selected period'),
+        TextCellValue(labels.emptyExpenses),
       ]);
     } else {
       for (final item in data.expenses) {
@@ -713,9 +762,9 @@ abstract final class ExcelReportGenerator {
             TextCellValue(
               '${DateHelpers.formatIsoDate(expense.occurredAt)} ${DateHelpers.formatTime24(expense.occurredAt)}',
             ),
-            TextCellValue(expense.category.label),
+            TextCellValue(labels.categoryLabel(expense.category)),
             _moneyCell(expense.amountMinor, code),
-            TextCellValue(expense.paidBy.label),
+            TextCellValue(labels.paidByLabel(expense.paidBy)),
             expense.odometerKm != null
                 ? IntCellValue(expense.odometerKm!)
                 : null,
@@ -741,7 +790,7 @@ abstract final class ExcelReportGenerator {
       sheet,
       row,
       <CellValue?>[
-        TextCellValue('TOTAL'),
+        TextCellValue(labels.totalRow),
         IntCellValue(data.expenses.length),
         _moneyCell(data.metrics.totalExpensesMinor, code),
         null,

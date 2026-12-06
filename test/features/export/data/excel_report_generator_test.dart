@@ -6,8 +6,11 @@ import 'package:rodasaldo/features/expenses/domain/expense.dart';
 import 'package:rodasaldo/features/export/data/excel_report_generator.dart';
 import 'package:rodasaldo/features/export/domain/export_date_range.dart';
 import 'package:rodasaldo/features/export/domain/export_report_builder.dart';
+import 'package:rodasaldo/features/export/domain/text_summary_formatter.dart';
+import 'package:rodasaldo/features/export/presentation/export_labels_l10n.dart';
 import 'package:rodasaldo/features/settings/domain/vehicle_profile.dart';
 import 'package:rodasaldo/features/shifts/domain/shift.dart';
+import 'package:rodasaldo/l10n/app_localizations_es.dart';
 
 void main() {
   final baseTime = DateTime(2026, 12, 5, 18, 0);
@@ -372,6 +375,43 @@ void main() {
       expect(
         findRowByFirstColumn(decoded['All Expenses'], 'TOTAL')[2]?.value,
         const IntCellValue(0),
+      );
+    });
+
+    test('renders Spanish sheet names, headers, and recap while preserving numeric cells', () {
+      final profile = buildProfile(currencyCode: 'COP');
+      final reportData = ExportReportBuilder.build(
+        profile: profile,
+        allShifts: buildSampleShifts(),
+        allExpenses: buildSampleExpenses(),
+        dateRange: ExportDateRange.custom(
+          start: DateTime(2026, 12, 1),
+          end: DateTime(2026, 12, 5),
+        ),
+        generatedAt: baseTime,
+      );
+
+      final esLabels = buildLocalizedExportLabels(AppLocalizationsEs());
+      final recap = TextSummaryFormatter.format(reportData, labels: esLabels);
+      expect(recap, contains('Liquidación RodaSaldo — Kia Picanto (XYZ789)'));
+      expect(recap, contains('Utilidad neta:'));
+
+      final bytes = ExcelReportGenerator.generate(reportData, labels: esLabels);
+      final decoded = Excel.decodeBytes(bytes);
+
+      expect(decoded.tables.keys.toList(), <String>[
+        'Resumen',
+        'Turnos',
+        'Combustible',
+        'Todos los Gastos',
+      ]);
+      expect(
+        findMetricValue(decoded['Resumen'], 'Utilidad neta'),
+        IntCellValue(reportData.metrics.netProfitMinor),
+      );
+      expect(
+        findMetricValue(decoded['Resumen'], 'Gastos totales'),
+        IntCellValue(reportData.metrics.totalExpensesMinor),
       );
     });
   });

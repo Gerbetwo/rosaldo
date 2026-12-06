@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../../settings/domain/vehicle_profile.dart';
 import '../../domain/expense.dart';
 import '../providers/expenses_providers.dart';
@@ -101,6 +102,7 @@ class _QuickExpenseSheetState extends ConsumerState<QuickExpenseSheet> {
       return;
     }
 
+    final l10n = context.l10n;
     final amountMinor = CurrencyFormatter.tryParseInput(
       _amountController.text,
       currencyCode: widget.profile.currencyCode,
@@ -147,14 +149,22 @@ class _QuickExpenseSheetState extends ConsumerState<QuickExpenseSheet> {
       Navigator.of(context).pop(true);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_isEditing ? 'Expense updated.' : 'Expense saved.'),
+          content: Text(
+            _isEditing
+                ? l10n.quickExpenseUpdatedSnackbar
+                : l10n.quickExpenseSavedSnackbar,
+          ),
         ),
       );
     } else {
       final error = ref.read(expensesControllerProvider).error;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Could not save expense: ${error ?? 'Invalid input'}'),
+          content: Text(
+            l10n.quickExpenseSaveErrorSnackbar(
+              '${error ?? l10n.commonInvalidInput}',
+            ),
+          ),
         ),
       );
     }
@@ -162,6 +172,7 @@ class _QuickExpenseSheetState extends ConsumerState<QuickExpenseSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final code = widget.profile.currencyCode;
     final symbol = widget.profile.currencySymbol;
     final allowDecimalMoney = CurrencyFormatter.decimalDigitsFor(code) > 0;
@@ -176,7 +187,9 @@ class _QuickExpenseSheetState extends ConsumerState<QuickExpenseSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
-              _isEditing ? 'Edit Expense' : 'Quick Expense',
+              _isEditing
+                  ? l10n.quickExpenseTitleEdit
+                  : l10n.quickExpenseTitleNew,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
@@ -190,7 +203,7 @@ class _QuickExpenseSheetState extends ConsumerState<QuickExpenseSheet> {
                   avatar: Icon(ExpenseCategoryUi.iconFor(category), size: 18),
                   label: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(category.label),
+                    child: Text(category.localizedLabel(l10n)),
                   ),
                   selected: _category == category,
                   onSelected: (_) => setState(() => _category = category),
@@ -212,7 +225,7 @@ class _QuickExpenseSheetState extends ConsumerState<QuickExpenseSheet> {
               ],
               style: Theme.of(context).textTheme.headlineSmall,
               decoration: InputDecoration(
-                labelText: 'Amount',
+                labelText: l10n.quickExpenseAmountLabel,
                 prefixText: '$symbol ',
               ),
               validator: (String? value) {
@@ -221,13 +234,16 @@ class _QuickExpenseSheetState extends ConsumerState<QuickExpenseSheet> {
                   currencyCode: code,
                 );
                 if (parsed == null || parsed <= 0) {
-                  return 'Enter an amount greater than 0';
+                  return l10n.quickExpenseAmountError;
                 }
                 return null;
               },
             ),
             const SizedBox(height: 12),
-            Text('Paid By', style: Theme.of(context).textTheme.labelLarge),
+            Text(
+              l10n.quickExpensePaidByLabel,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -236,7 +252,7 @@ class _QuickExpenseSheetState extends ConsumerState<QuickExpenseSheet> {
                 return ChoiceChip(
                   label: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(source.label),
+                    child: Text(source.localizedLabel(l10n)),
                   ),
                   selected: _paidBy == source,
                   onSelected: (_) => setState(() => _paidBy = source),
@@ -252,7 +268,7 @@ class _QuickExpenseSheetState extends ConsumerState<QuickExpenseSheet> {
                   FilteringTextInputFormatter.digitsOnly,
                 ],
                 decoration: InputDecoration(
-                  labelText: 'Odometer (km)',
+                  labelText: l10n.quickExpenseOdometerLabel,
                   hintText: '${widget.profile.currentOdometerKm}',
                   suffixText: 'km',
                 ),
@@ -262,8 +278,8 @@ class _QuickExpenseSheetState extends ConsumerState<QuickExpenseSheet> {
             TextFormField(
               controller: _notesController,
               textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                labelText: 'Note / Vendor (optional)',
+              decoration: InputDecoration(
+                labelText: l10n.quickExpenseNotesVendorLabel,
               ),
             ),
             const SizedBox(height: 16),
@@ -276,7 +292,11 @@ class _QuickExpenseSheetState extends ConsumerState<QuickExpenseSheet> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Text(_isEditing ? 'Update Expense' : 'Save Expense'),
+                  : Text(
+                      _isEditing
+                          ? l10n.quickExpenseSubmitUpdate
+                          : l10n.quickExpenseSubmitSave,
+                    ),
             ),
           ],
         ),

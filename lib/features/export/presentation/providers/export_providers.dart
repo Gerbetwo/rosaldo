@@ -13,6 +13,7 @@ import '../../data/excel_report_generator.dart';
 import '../../data/export_file_service.dart';
 import '../../data/native_share_service.dart';
 import '../../domain/export_date_range.dart';
+import '../../domain/export_labels.dart';
 import '../../domain/export_report_builder.dart';
 import '../../domain/export_report_data.dart';
 import '../../domain/export_storage_service.dart';
@@ -153,12 +154,15 @@ class ExportController extends AsyncNotifier<void> {
   FutureOr<void> build() {}
 
   /// Generates a 4-sheet `.xlsx` report, saves it locally, and triggers OS share.
-  Future<ExportActionFeedback?> exportAndShare(ExportReportData data) async {
+  Future<ExportActionFeedback?> exportAndShare(
+    ExportReportData data, {
+    ExportReportLabels labels = const ExportReportLabels.english(),
+  }) async {
     state = const AsyncLoading<void>();
     ExportActionFeedback? feedback;
 
     final result = await AsyncValue.guard<void>(() async {
-      final bytes = ExcelReportGenerator.generate(data);
+      final bytes = ExcelReportGenerator.generate(data, labels: labels);
       final storage = ref.read(exportStorageServiceProvider);
       final savedFile = await storage.saveWorkbook(
         bytes: bytes,
@@ -167,8 +171,8 @@ class ExportController extends AsyncNotifier<void> {
 
       await ref.read(savedExportsProvider.notifier).refresh();
 
-      final subject = TextSummaryFormatter.formatSubject(data);
-      final summary = TextSummaryFormatter.format(data);
+      final subject = TextSummaryFormatter.formatSubject(data, labels: labels);
+      final summary = TextSummaryFormatter.format(data, labels: labels);
       final shareResult = await ref
           .read(shareServiceProvider)
           .shareWorkbook(
@@ -179,16 +183,15 @@ class ExportController extends AsyncNotifier<void> {
 
       feedback = switch (shareResult.outcome) {
         ShareOutcome.shared => ExportActionFeedback(
-          message: 'Shared ${savedFile.fileName}',
+          message: labels.feedbackShared(savedFile.fileName),
           savedFile: savedFile,
         ),
         ShareOutcome.dismissed => ExportActionFeedback(
-          message: 'Saved ${savedFile.fileName}',
+          message: labels.feedbackSaved(savedFile.fileName),
           savedFile: savedFile,
         ),
         ShareOutcome.fallbackSavedOnly => ExportActionFeedback(
-          message:
-              shareResult.message ?? 'Saved Excel report at ${savedFile.path}',
+          message: labels.feedbackSavedAt(savedFile.path),
           savedFile: savedFile,
           fallbackCopyPayload: savedFile.path,
         ),
@@ -202,7 +205,10 @@ class ExportController extends AsyncNotifier<void> {
   }
 
   /// Re-shares a previously saved `.xlsx` file.
-  Future<ExportActionFeedback?> reshareSavedFile(SavedExportFile file) async {
+  Future<ExportActionFeedback?> reshareSavedFile(
+    SavedExportFile file, {
+    ExportReportLabels labels = const ExportReportLabels.english(),
+  }) async {
     state = const AsyncLoading<void>();
     ExportActionFeedback? feedback;
 
@@ -211,21 +217,21 @@ class ExportController extends AsyncNotifier<void> {
           .read(shareServiceProvider)
           .shareWorkbook(
             filePath: file.path,
-            subject: 'RodaSaldo Report: ${file.fileName}',
-            text: 'RodaSaldo Excel Report (${file.fileName})',
+            subject: labels.shareFileSubject(file.fileName),
+            text: labels.shareFileText(file.fileName),
           );
 
       feedback = switch (shareResult.outcome) {
         ShareOutcome.shared => ExportActionFeedback(
-          message: 'Shared ${file.fileName}',
+          message: labels.feedbackShared(file.fileName),
           savedFile: file,
         ),
         ShareOutcome.dismissed => ExportActionFeedback(
-          message: 'Share closed (${file.fileName})',
+          message: labels.feedbackShareClosed(file.fileName),
           savedFile: file,
         ),
         ShareOutcome.fallbackSavedOnly => ExportActionFeedback(
-          message: shareResult.message ?? 'Report saved at ${file.path}',
+          message: labels.feedbackReportSavedAt(file.path),
           savedFile: file,
           fallbackCopyPayload: file.path,
         ),
@@ -239,28 +245,29 @@ class ExportController extends AsyncNotifier<void> {
   }
 
   /// Opens the native share sheet with a plain-text settlement recap.
-  Future<ExportActionFeedback?> shareTextRecap(ExportReportData data) async {
+  Future<ExportActionFeedback?> shareTextRecap(
+    ExportReportData data, {
+    ExportReportLabels labels = const ExportReportLabels.english(),
+  }) async {
     state = const AsyncLoading<void>();
     ExportActionFeedback? feedback;
 
     final result = await AsyncValue.guard<void>(() async {
-      final subject = TextSummaryFormatter.formatSubject(data);
-      final text = TextSummaryFormatter.format(data);
+      final subject = TextSummaryFormatter.formatSubject(data, labels: labels);
+      final text = TextSummaryFormatter.format(data, labels: labels);
       final shareResult = await ref
           .read(shareServiceProvider)
           .shareText(subject: subject, text: text);
 
       feedback = switch (shareResult.outcome) {
-        ShareOutcome.shared => const ExportActionFeedback(
-          message: 'Text recap shared.',
+        ShareOutcome.shared => ExportActionFeedback(
+          message: labels.feedbackTextShared,
         ),
-        ShareOutcome.dismissed => const ExportActionFeedback(
-          message: 'Share cancelled.',
+        ShareOutcome.dismissed => ExportActionFeedback(
+          message: labels.feedbackShareCancelled,
         ),
         ShareOutcome.fallbackSavedOnly => ExportActionFeedback(
-          message:
-              shareResult.message ??
-              'Share unavailable; settlement recap copied to clipboard.',
+          message: labels.feedbackShareUnavailableCopied,
           fallbackCopyPayload: text,
         ),
       };
